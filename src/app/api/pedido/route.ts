@@ -1,4 +1,6 @@
+import { after } from 'next/server';
 import { doPet, type PetData } from '@/lib/pet';
+import { arquivarKits } from '@/lib/server/limpeza';
 import { sendExtrasEmail, sendKitEmail, type KitFile } from '@/lib/server/email';
 import { bumpFiles, personalBumps } from '@/lib/server/bumps';
 import { fixedBonusLinks } from '@/lib/server/notify';
@@ -111,11 +113,13 @@ export async function POST(req: Request) {
     const incoming: { name: string; path: string; kind: KitFile['kind'] }[] = Array.isArray(body.files) ? body.files : [];
     const files: KitFile[] = incoming
       .filter((f) => typeof f.path === 'string' && (f.path.startsWith(`${pet.id}/`) || f.path === fichaPath(pet.slug)))
-      .map((f) => ({ name: String(f.name).slice(0, 80), kind: f.kind, url: sb.storage.from(BUCKET_KITS).getPublicUrl(f.path).data.publicUrl }));
+      .map((f) => ({ name: String(f.name).slice(0, 80), kind: f.kind, url: sb.storage.from(BUCKET_KITS).getPublicUrl(f.path).data.publicUrl, at: new Date().toISOString() }));
     await sb.from('pets').update({ files, submitted_at: new Date().toISOString() }).eq('id', pet.id);
     // Guias fixos (anexados) e order bumps (link; o PDF de cada um já foi num e-mail próprio).
     const extras = [...(await fixedBonusLinks(pet.data)), ...bumpFiles(cust.bumps, await getSettings())];
     const emailed = cust.email ? await sendKitEmail(cust.email, doPet(pet.data), files, extras, `${siteUrl()}/confirmar/${cust.access_token}`) : false;
+    // Depois de responder: tira do Storage os kits de outros clientes que já passaram de 12 horas.
+    after(() => arquivarKits().catch((e) => console.error('arquivarKits', (e as Error).message)));
     return json({ ok: true, files, emailed });
   }
 
@@ -157,7 +161,7 @@ export async function POST(req: Request) {
     const incoming: { name: string; path: string; kind: KitFile['kind'] }[] = Array.isArray(body.files) ? body.files : [];
     const fresh: KitFile[] = incoming
       .filter((f) => typeof f.path === 'string' && f.path.startsWith(`${pet.id}/`) && allowed(f.path.slice(pet.id.length + 1)))
-      .map((f) => ({ name: String(f.name).slice(0, 80), kind: f.kind, url: sb.storage.from(BUCKET_KITS).getPublicUrl(f.path).data.publicUrl }));
+      .map((f) => ({ name: String(f.name).slice(0, 80), kind: f.kind, url: sb.storage.from(BUCKET_KITS).getPublicUrl(f.path).data.publicUrl, at: new Date().toISOString() }));
     const kinds = new Set(fresh.map((f) => f.kind));
     const files = [...(pet.files ?? []).filter((f) => !kinds.has(f.kind as KitFile['kind'])), ...fresh];
     await sb.from('pets').update({ files }).eq('id', pet.id);

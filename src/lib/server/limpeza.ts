@@ -12,15 +12,16 @@ import { BUCKET_KITS, BUCKET_PHOTOS, db, fichaPath } from './supabase';
  * - Kits e fotos de compras reembolsadas ou com chargeback, depois de DIAS_REEMBOLSO dias.
  * - Eventos do funil com mais de 90 dias e logs de webhook com mais de 30 dias.
  *
- * - Kit de quem pagou (PDF, ZIP, Natal, figurinhas) depois de DIAS_KIT dias. O cliente gera de novo no aparelho dele,
+ * - Kit de quem pagou (PDF, ZIP, Natal, figurinhas) depois de HORAS_KIT horas. O cliente gera de novo no aparelho dele,
  *   pela página de acesso, igual ao original (mesmos dados, foto e semente).
  *
  * Nunca é apagado: a ficha do QR Code e as fotos de quem pagou, nem as imagens do site.
  */
 export const DIAS_LEAD = 10;
 export const DIAS_REEMBOLSO = 15;
-/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 24 horas (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
-export const DIAS_KIT = 1;
+/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 12 horas (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
+export const HORAS_KIT = 12;
+const DIAS_KIT = HORAS_KIT / 24;
 const DIAS_ORFAO = 2;
 const DIAS_EVENTOS = 90;
 const DIAS_WEBHOOK = 30;
@@ -140,6 +141,39 @@ async function remover(bucket: string, paths: string[], erros: string[]) {
     const { error } = await sb.storage.from(bucket).remove(paths.slice(i, i + 100));
     if (error) erros.push(`${bucket}: ${error.message}`);
   }
+}
+
+/**
+ * Rápida (sem listar o Storage): tira os arquivos de kit com mais de HORAS_KIT horas, pela lista de arquivos de cada pet.
+ * Roda depois de cada kit gerado (o cron da Vercel no plano gratuito é só uma vez por dia).
+ */
+export async function arquivarKits(limite = 40): Promise<number> {
+  const sb = db();
+  if (!sb) return 0;
+  const corte = Date.now() - HORAS_KIT * 3_600_000;
+  const { data, error } = await sb
+    .from('pets')
+    .select('id, files, submitted_at')
+    .not('submitted_at', 'is', null)
+    .lt('submitted_at', new Date(corte).toISOString())
+    .order('submitted_at', { ascending: false })
+    .limit(2000);
+  if (error) throw new Error(error.message);
+  let feitos = 0;
+  for (const p of (data ?? []) as { id: string; files: { url: string; kind: string; at?: string }[] | null; submitted_at: string }[]) {
+    if (feitos >= limite) break;
+    const vencidos = (p.files ?? []).filter((f) => f.kind !== 'ficha' && Date.parse(f.at ?? p.submitted_at) < corte);
+    if (!vencidos.length) continue;
+    const paths = vencidos.map((f) => caminho(f.url, BUCKET_KITS)).filter((c): c is string => !!c && !c.startsWith('fichas/'));
+    if (paths.length) {
+      const { error: e } = await sb.storage.from(BUCKET_KITS).remove(paths);
+      if (e) throw new Error(e.message);
+    }
+    const files = (p.files ?? []).filter((f) => !vencidos.includes(f));
+    await sb.from('pets').update({ files }).eq('id', p.id);
+    feitos++;
+  }
+  return feitos;
 }
 
 export async function limpar(executar: boolean): Promise<Relatorio> {

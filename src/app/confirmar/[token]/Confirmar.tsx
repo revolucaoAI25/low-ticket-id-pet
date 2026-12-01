@@ -165,7 +165,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
   }
 
   /**
-   * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 24 horas): gera de novo no aparelho,
+   * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 12 horas): gera de novo no aparelho,
    * com os mesmos dados, foto e semente, e oferece para baixar. Não envia nada para o servidor.
    */
   const [locais, setLocais] = useState<Record<string, { label: string; kind: string; url: string }[]>>({});
