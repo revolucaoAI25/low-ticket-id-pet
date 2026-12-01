@@ -118,7 +118,7 @@ export async function POST(req: Request) {
     // Guias fixos (anexados) e order bumps (link; o PDF de cada um já foi num e-mail próprio).
     const extras = [...(await fixedBonusLinks(pet.data)), ...bumpFiles(cust.bumps, await getSettings())];
     const emailed = cust.email ? await sendKitEmail(cust.email, doPet(pet.data), files, extras, `${siteUrl()}/confirmar/${cust.access_token}`) : false;
-    // Depois de responder: tira do Storage os kits de outros clientes que já passaram de 12 horas.
+    // Depois de responder: tira do Storage os kits de outros clientes que já passaram de 24 horas.
     after(() => arquivarKits().catch((e) => console.error('arquivarKits', (e as Error).message)));
     return json({ ok: true, files, emailed });
   }

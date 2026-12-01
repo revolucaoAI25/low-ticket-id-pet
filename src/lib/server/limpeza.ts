@@ -19,10 +19,10 @@ import { BUCKET_KITS, BUCKET_PHOTOS, db, fichaPath } from './supabase';
  */
 export const DIAS_LEAD = 10;
 export const DIAS_REEMBOLSO = 15;
-/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 12 horas (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
-export const HORAS_KIT = 12;
-/** PDFs e ZIP do kit: 1 hora basta (os PDFs vão anexados no e-mail e a tela final baixa do próprio aparelho). */
-export const HORAS_KIT_PDF = 1;
+/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 24 horas (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
+export const HORAS_KIT = 24;
+/** PDFs e ZIP do kit: 24 horas (os PDFs também vão anexados no e-mail e a tela final baixa do próprio aparelho). */
+export const HORAS_KIT_PDF = 24;
 const KINDS_PDF = new Set(['kit-pdf', 'bonus-pdf', 'zip']);
 /** Validade de cada arquivo do kit, em horas (a ficha do QR Code não vence). */
 export const horasDoArquivo = (kind: string) => (kind === 'ficha' ? Infinity : KINDS_PDF.has(kind) ? HORAS_KIT_PDF : HORAS_KIT);
@@ -148,7 +148,7 @@ async function remover(bucket: string, paths: string[], erros: string[]) {
 }
 
 /**
- * Rápida (sem listar o Storage): tira os arquivos de kit vencidos (PDFs e ZIP: 1 hora; Natal e figurinhas: 12 horas),
+ * Rápida (sem listar o Storage): tira os arquivos de kit vencidos (24 horas),
  * pela lista de arquivos de cada pet.
  * Roda depois de cada kit gerado (o cron da Vercel no plano gratuito é só uma vez por dia).
  */

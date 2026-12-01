@@ -122,7 +122,7 @@ export async function sendExtrasEmail(to: string, doNome: string, files: KitFile
   const natal = files.some((f) => f.kind.startsWith('natal'));
   const fig = files.some((f) => f.kind.startsWith('figurinha'));
   const title = natal && fig ? `O Kit Natal e as figurinhas ${quem} chegaram! 🎄` : natal ? `O Kit Natal ${quem} chegou! 🎄` : `As figurinhas ${quem} chegaram! 💬`;
-  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Prontinho! Tudo foi feito com a foto ${quem}. <b>Salve as artes e as figurinhas no celular agora:</b> os links abaixo ficam disponíveis por 12 horas. Depois disso, é só abrir a sua página do kit e gerar de novo, igualzinho.</td></tr>${personalBlock(files, access)}`;
+  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Prontinho! Tudo foi feito com a foto ${quem}. <b>Salve as artes e as figurinhas no celular agora:</b> os links abaixo ficam disponíveis por 24 horas. Depois disso, é só abrir a sua página do kit e gerar de novo, igualzinho.</td></tr>${personalBlock(files, access)}`;
   const pdf = files.find((f) => f.kind === 'natal-pdf');
   return send(to, title, layout(title, body), pdf ? [{ filename: pdf.name, path: pdf.url }] : undefined);
 }
@@ -144,7 +144,7 @@ export async function sendKitEmail(to: string, doNome: string, files: KitFile[],
   const title = `O kit ${quem} chegou! 🎉`;
   const pdfs = files.filter((f) => f.kind === 'kit-pdf' || f.kind === 'bonus-pdf');
   const ficha = files.find((f) => f.kind === 'ficha');
-  // Os PDFs vão anexados e saem do servidor em 1 hora: no corpo do e-mail ficam só os links que não vencem.
+  // Os PDFs vão anexados e saem do servidor em 24 horas: no corpo do e-mail ficam só os links que não vencem.
   const links = [
     ...(access ? [{ label: 'Minha página do kit (baixar de novo, imagens soltas em .zip)', url: access }] : []),
     ...(ficha ? [{ label: 'Identidade que abre no QR Code da tag (fica sempre disponível)', url: ficha.url }] : []),

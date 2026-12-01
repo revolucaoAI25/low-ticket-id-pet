@@ -154,7 +154,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
         }
         setPhase({ step: 'Mandando tudo pro seu e-mail…', pct: 97 });
         await call({ action: 'finish', petId: pet.id, files: files.map((f) => ({ name: f.label, path: urls[f.name].path, kind: f.kind })) });
-        // A tela final baixa do próprio aparelho: os PDFs e o ZIP saem do servidor em 1 hora.
+        // A tela final baixa do próprio aparelho: os PDFs e o ZIP saem do servidor em 24 horas.
         const kitLocal = files.filter((f) => KIT_KINDS.has(f.kind)).map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) }));
         setLocais((c) => ({ ...c, [pet.id]: kitLocal }));
       }
@@ -169,7 +169,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
   }
 
   /**
-   * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 12 horas): gera de novo no aparelho,
+   * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 24 horas): gera de novo no aparelho,
    * com os mesmos dados, foto e semente, e oferece para baixar. Não envia nada para o servidor.
    */
   async function regenerar(pet: PetView) {
@@ -373,7 +373,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 /* ---------------- kit enviado ---------------- */
 
 const PERSONAL_KINDS = new Set(['natal-arte', 'natal-pdf', 'natal-zip', 'figurinha', 'figurinhas-zip']);
-/** Arquivos principais do kit (ficam 1 hora no servidor; depois, o cliente gera de novo no aparelho). */
+/** Arquivos principais do kit (ficam 24 horas no servidor; depois, o cliente gera de novo no aparelho). */
 const KIT_KINDS = new Set(['kit-pdf', 'bonus-pdf', 'zip']);
 
 function Done({

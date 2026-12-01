@@ -552,7 +552,7 @@ function Armazenamento() {
           </p>
           <h3 className="mt-2 font-extrabold">Pode apagar ({tamanho(total)})</h3>
           <ul className="divide-y divide-linha">
-            {linha('Kits vencidos', r.apagar.kitsAntigos, 'PDFs e ZIP com mais de 1 hora; Natal e figurinhas com mais de 12 horas. Os PDFs continuam anexados no e-mail do cliente e ele gera tudo de novo, igual, pela página de acesso. A ficha do QR Code fica.')}
+            {linha('Kits vencidos', r.apagar.kitsAntigos, 'PDF, ZIP, Natal e figurinhas com mais de 24 horas. Os PDFs continuam anexados no e-mail do cliente e ele gera tudo de novo, igual, pela página de acesso. A ficha do QR Code fica.')}
             {linha('Fotos de quem não comprou', r.apagar.fotosLeadsAntigos, 'Quiz feito há mais de 10 dias, sem pagamento. Se a pessoa comprar depois, o site pede a foto de novo.')}
             {linha('Fotos substituídas', r.apagar.fotosSemUso, 'Versões antigas de fotos trocadas.')}
             {linha('Arquivos de kit sem uso', r.apagar.kitsSemUso, 'Kits gerados de novo ou de pets que não existem mais.')}
