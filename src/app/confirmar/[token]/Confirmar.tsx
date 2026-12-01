@@ -21,6 +21,7 @@ import {
   Users,
   X,
   type LucideIcon,
+  RefreshCw,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SiteSettings } from '@/config/site';
@@ -163,6 +164,28 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
     }
   }
 
+  /**
+   * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 7 dias): gera de novo no aparelho,
+   * com os mesmos dados, foto e semente, e oferece para baixar. Não envia nada para o servidor.
+   */
+  const [locais, setLocais] = useState<Record<string, { label: string; kind: string; url: string }[]>>({});
+  async function regenerar(pet: PetView) {
+    setFailed('');
+    try {
+      setPhase({ step: `Gerando o kit ${doPet(pet.data)} de novo…`, pct: 3 });
+      const phone = pet.data.tutors?.find((t) => t.phone)?.phone || order?.customer?.phone || '';
+      const ctx = buildDocContext({ pet: pet.data, settings, seed: pet.id, slug: pet.slug, phone });
+      const files = await buildPackage(ctx, (n, t) => setPhase({ step: `Gerando o kit ${doPet(pet.data)} de novo…`, pct: 5 + Math.round((n / t) * 92) }));
+      setLocais((c) => ({ ...c, [pet.id]: files.filter((f) => f.kind !== 'ficha').map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) })) }));
+      track('KitRegerado', {}, { pixel: false });
+      setPhase(null);
+    } catch (e) {
+      console.error(e);
+      setPhase(null);
+      setFailed('Algo deu errado ao gerar o kit. Tente de novo. Se continuar, fale com o suporte.');
+    }
+  }
+
   /** Bump personalizado aprovado depois do kit (ou o pet já tinha o kit): gera só ele. */
   async function generateExtras(original: PetView, kinds: ExtraKind[], newPhotos: string[] = []) {
     setFailed('');
@@ -246,7 +269,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
 
   return (
     <Shell>
-      {done.length > 0 && <Done pets={done} email={email} bonusLinks={order.bonusLinks ?? []} extras={order.extras ?? []} onGenerate={generateExtras} />}
+      {done.length > 0 && <Done pets={done} email={email} bonusLinks={order.bonusLinks ?? []} extras={order.extras ?? []} onGenerate={generateExtras} locais={locais} onRegenerar={regenerar} />}
       {done.length > 0 && !drafts.length && failed && <p className="mt-3 rounded-xl bg-red-50 p-3 text-center text-sm font-bold text-red-700">{failed}</p>}
 
       {drafts.length > 0 && (
@@ -354,12 +377,16 @@ function Done({
   bonusLinks,
   extras,
   onGenerate,
+  locais,
+  onRegenerar,
 }: {
   pets: PetView[];
   email?: string | null;
   bonusLinks: { label: string; url: string }[];
   extras: { id: string; name: string; kind: ExtraKind }[];
   onGenerate: (pet: PetView, kinds: ExtraKind[], photos?: string[]) => void;
+  locais: Record<string, { label: string; kind: string; url: string }[]>;
+  onRegenerar: (pet: PetView) => void;
 }) {
   const icon: Record<string, LucideIcon> = { 'kit-pdf': FileText, 'bonus-pdf': FileText, zip: ImagePlus, ficha: QrCode };
   const label: Record<string, string> = {
@@ -383,6 +410,26 @@ function Done({
         <div key={p.id} className="card mt-5 p-4">
           <p className="font-display text-lg font-semibold">Kit {doPet(p.data)}</p>
           <div className="mt-3 space-y-2">
+            {!p.files.some((f) => f.kind === 'kit-pdf') && !locais[p.id] && (
+              <div className="rounded-2xl border-2 border-dashed border-roxo/40 bg-white p-4 text-center">
+                <p className="text-sm font-semibold text-cacau/70">Os PDFs estão anexados no e-mail que você recebeu. Se preferir, gere o kit de novo aqui: sai igualzinho, em segundos.</p>
+                <button type="button" onClick={() => onRegenerar(p)} className="btn-cta shine mt-3">
+                  <RefreshCw size={18} /> Baixar meu kit de novo
+                </button>
+              </div>
+            )}
+            {(locais[p.id] ?? []).map((f) => {
+              const I = icon[f.kind] ?? Download;
+              return (
+                <a key={f.url} href={f.url} download={f.label} className="flex items-center gap-3 rounded-2xl bg-areia/60 p-3 font-bold active:bg-areia">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-roxo">
+                    <I size={20} />
+                  </span>
+                  <span className="flex-1">{label[f.kind] ?? f.label}</span>
+                  <Download size={18} className="text-cacau/50" />
+                </a>
+              );
+            })}
             {p.files.filter((f) => !PERSONAL_KINDS.has(f.kind)).map((f) => {
               const I = icon[f.kind] ?? Download;
               return (

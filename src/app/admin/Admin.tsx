@@ -503,7 +503,7 @@ type Cat = { arquivos: number; bytes: number };
 type Limpeza = {
   executado: boolean;
   buckets: Record<string, Cat>;
-  apagar: Record<'fotosLeadsAntigos' | 'fotosSemUso' | 'kitsSemUso' | 'reembolsados', Cat>;
+  apagar: Record<'fotosLeadsAntigos' | 'fotosSemUso' | 'kitsSemUso' | 'reembolsados' | 'kitsAntigos', Cat>;
   manter: Record<'kitsPagos' | 'fotosPagas' | 'fotosLeadsRecentes', Cat>;
   tabelas: { eventosAntigos: number; webhooksAntigos: number };
   fichas: { pesadas: Cat; comprimidas: number; economia: number };
@@ -543,7 +543,7 @@ function Armazenamento() {
   );
   const total = r ? Object.values(r.apagar).reduce((s, c) => s + c.bytes, 0) : 0;
   return (
-    <Card title="Armazenamento" hint="O que ocupa espaço no Supabase. A limpeza roda sozinha todo dia; o botão abaixo roda na hora. Kits, fichas (QR Code) e fotos de quem pagou nunca são apagados.">
+    <Card title="Armazenamento" hint="O que ocupa espaço no Supabase. A limpeza roda sozinha todo dia; o botão abaixo roda na hora. A ficha do QR Code e as fotos de quem pagou nunca são apagadas.">
       {msg && <p className="rounded-xl bg-areia p-2 text-sm font-bold">{msg}</p>}
       {r && (
         <>
@@ -552,6 +552,7 @@ function Armazenamento() {
           </p>
           <h3 className="mt-2 font-extrabold">Pode apagar ({tamanho(total)})</h3>
           <ul className="divide-y divide-linha">
+            {linha('Kits gerados há mais de 7 dias', r.apagar.kitsAntigos, 'PDF, ZIP, Natal e figurinhas. Os PDFs continuam anexados no e-mail do cliente e ele gera tudo de novo, igual, pela página de acesso. A ficha do QR Code fica.')}
             {linha('Fotos de quem não comprou', r.apagar.fotosLeadsAntigos, 'Quiz feito há mais de 10 dias, sem pagamento. Se a pessoa comprar depois, o site pede a foto de novo.')}
             {linha('Fotos substituídas', r.apagar.fotosSemUso, 'Versões antigas de fotos trocadas.')}
             {linha('Arquivos de kit sem uso', r.apagar.kitsSemUso, 'Kits gerados de novo ou de pets que não existem mais.')}
@@ -571,7 +572,7 @@ function Armazenamento() {
           )}
           <h3 className="mt-2 font-extrabold">Fica guardado</h3>
           <ul className="divide-y divide-linha">
-            {linha('Kits e fichas de clientes', r.manter.kitsPagos)}
+            {linha('Fichas do QR Code e kits dos últimos 7 dias', r.manter.kitsPagos)}
             {linha('Fotos de clientes', r.manter.fotosPagas)}
             {linha('Fotos de quizzes recentes', r.manter.fotosLeadsRecentes, 'Ainda podem virar compra.')}
           </ul>

@@ -12,10 +12,15 @@ import { BUCKET_KITS, BUCKET_PHOTOS, db, fichaPath } from './supabase';
  * - Kits e fotos de compras reembolsadas ou com chargeback, depois de DIAS_REEMBOLSO dias.
  * - Eventos do funil com mais de 90 dias e logs de webhook com mais de 30 dias.
  *
- * Nunca é apagado: kit, ficha (QR Code) e fotos de quem pagou e não foi reembolsado, nem as imagens do site.
+ * - Kit de quem pagou (PDF, ZIP, Natal, figurinhas) depois de DIAS_KIT dias. O cliente gera de novo no aparelho dele,
+ *   pela página de acesso, igual ao original (mesmos dados, foto e semente).
+ *
+ * Nunca é apagado: a ficha do QR Code e as fotos de quem pagou, nem as imagens do site.
  */
 export const DIAS_LEAD = 10;
 export const DIAS_REEMBOLSO = 15;
+/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 7 dias (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
+export const DIAS_KIT = 7;
 const DIAS_ORFAO = 2;
 const DIAS_EVENTOS = 90;
 const DIAS_WEBHOOK = 30;
@@ -40,6 +45,7 @@ export type Relatorio = {
     fotosSemUso: Categoria;
     kitsSemUso: Categoria;
     reembolsados: Categoria;
+    kitsAntigos: Categoria;
   };
   manter: { kitsPagos: Categoria; fotosPagas: Categoria; fotosLeadsRecentes: Categoria };
   tabelas: { eventosAntigos: number; webhooksAntigos: number };
@@ -144,7 +150,7 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
   const r: Relatorio = {
     executado: executar,
     buckets: {},
-    apagar: { fotosLeadsAntigos: vazio(), fotosSemUso: vazio(), kitsSemUso: vazio(), reembolsados: vazio() },
+    apagar: { fotosLeadsAntigos: vazio(), fotosSemUso: vazio(), kitsSemUso: vazio(), reembolsados: vazio(), kitsAntigos: vazio() },
     manter: { kitsPagos: vazio(), fotosPagas: vazio(), fotosLeadsRecentes: vazio() },
     tabelas: { eventosAntigos: 0, webhooksAntigos: 0 },
     fichas: { pesadas: vazio(), comprimidas: 0, economia: 0 },
@@ -193,6 +199,7 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
   // Kits (arquivos gerados depois do pagamento + ficha do QR Code)
   const apagarKits: string[] = [];
   const pesadas: Arq[] = [];
+  const petsArquivados = new Set<string>();
   const kitsUsados = new Set([...todos.values()].flatMap((p) => (p.files ?? []).map((f) => caminho(f.url, BUCKET_KITS)).filter(Boolean) as string[]));
   for (const a of kits) {
     const p = a.path.startsWith('fichas/') ? fichas.get(a.path) : todos.get(a.path.split('/')[0]);
@@ -201,6 +208,10 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
     if (s === 'reembolsado') {
       soma(r.apagar.reembolsados, a);
       apagarKits.push(a.path);
+    } else if (s === 'pago' && !a.path.startsWith('fichas/') && agora - a.created > DIAS_KIT * dia) {
+      soma(r.apagar.kitsAntigos, a);
+      apagarKits.push(a.path);
+      petsArquivados.add(p!.id);
     } else if (!kitsUsados.has(a.path) && !a.path.startsWith('fichas/') && velho) {
       soma(r.apagar.kitsSemUso, a);
       apagarKits.push(a.path);
@@ -224,6 +235,19 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
   if (executar) {
     await remover(BUCKET_PHOTOS, apagarFotos, r.erros);
     await remover(BUCKET_KITS, apagarKits, r.erros);
+    // Kit arquivado: a lista de arquivos do pet fica só com o que ainda existe (a ficha). A página de acesso
+    // mostra "Baixar meu kit de novo" e os bumps aparecem para gerar de novo.
+    const apagados = new Set(apagarKits);
+    for (const id of petsArquivados) {
+      if (Date.now() > prazo) break;
+      const p = todos.get(id)!;
+      const files = (p.files ?? []).filter((f) => {
+        const c = caminho(f.url, BUCKET_KITS);
+        return !c || !apagados.has(c);
+      });
+      const { error } = await sb.from('pets').update({ files }).eq('id', id);
+      if (error) r.erros.push(`pet ${id}: ${error.message}`);
+    }
     // O pet do lead antigo fica sem foto: se ele pagar depois, a página de confirmação pede a foto de novo.
     const ids = [...petsSemFoto];
     for (let i = 0; i < ids.length && Date.now() < prazo; i += 200) {
