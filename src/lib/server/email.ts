@@ -90,6 +90,16 @@ export interface KitFile {
   at?: string;
 }
 
+/**
+ * Link de arquivo do kit para o e-mail: passa pelo site (/a/<token>/<caminho>). Se o arquivo já venceu,
+ * o cliente cai na página dele para gerar de novo, em vez do erro do Supabase.
+ */
+function linkSeguro(url: string, access?: string): string {
+  const i = url.indexOf('/object/public/kits/');
+  if (!access || i < 0) return url;
+  return `${access.split('?')[0].replace('/confirmar/', '/a/')}/${url.slice(i + '/object/public/kits/'.length)}`;
+}
+
 /** Bloco dos order bumps personalizados (Kit Natal e Figurinhas) no e-mail. */
 function personalBlock(files: KitFile[], access?: string): string {
   const natalPdf = files.find((f) => f.kind === 'natal-pdf');
@@ -104,14 +114,14 @@ function personalBlock(files: KitFile[], access?: string): string {
     hasNatal
       ? `<tr><td style="padding-top:6px;font-size:17px;font-weight:bold">🎄 Kit Natal e Ano Novo</td></tr>
   <tr><td style="padding-top:8px;font-size:15px;line-height:1.5">As 7 artes com a foto do seu pet, prontas para postar e compartilhar, e o PDF com cartões e etiquetas de presente para imprimir.</td></tr>
-  <tr><td style="padding-top:12px">${access ? a(access, '👉 Ver e salvar as artes no celular') : ''}${natalZip ? a(natalZip.url, '⬇ Todas as artes (.zip)') : ''}${natalPdf ? a(natalPdf.url, '⬇ Cartões e etiquetas para imprimir (PDF)') : ''}</td></tr>`
+  <tr><td style="padding-top:12px">${access ? a(access, '👉 Ver e salvar as artes no celular') : ''}${natalZip ? a(linkSeguro(natalZip.url, access), '⬇ Todas as artes (.zip)') : ''}${natalPdf ? a(linkSeguro(natalPdf.url, access), '⬇ Cartões e etiquetas para imprimir (PDF)') : ''}</td></tr>`
       : ''
   }
   ${
     hasFig
       ? `<tr><td style="padding-top:14px;font-size:17px;font-weight:bold">💬 Figurinhas para o WhatsApp</td></tr>
   <tr><td style="padding-top:8px;font-size:15px;line-height:1.5">34 figurinhas com a carinha do seu pet (frases do dia a dia, memes e de fim de ano). Já vêm sem fundo. Salve as que quiser pela sua área no site; no WhatsApp, toque no ícone de figurinha, em <b>Criar</b>, escolha a imagem e envie. Depois é só tocar nela e escolher <b>Adicionar aos favoritos</b>.</td></tr>
-  <tr><td style="padding-top:12px">${access ? a(access, '👉 Abrir as figurinhas no celular') : ''}${figZip ? a(figZip.url, '⬇ Todas as figurinhas (.zip, com instruções)') : ''}</td></tr>`
+  <tr><td style="padding-top:12px">${access ? a(access, '👉 Abrir as figurinhas no celular') : ''}${figZip ? a(linkSeguro(figZip.url, access), '⬇ Todas as figurinhas (.zip, com instruções)') : ''}</td></tr>`
       : ''
   }`;
 }

@@ -77,6 +77,9 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [tab, setTab] = useState(0);
   const [agree, setAgree] = useState(false);
+  // Veio de um link de arquivo que já venceu (/a/...): explica e mostra o botão de gerar de novo.
+  const [expirado, setExpirado] = useState(false);
+  useEffect(() => setExpirado(new URLSearchParams(window.location.search).has('expirado')), []);
   const [locais, setLocais] = useState<Record<string, { label: string; kind: string; url: string }[]>>({});
   // Foto de lead antigo pode ter sido apagada na limpeza do armazenamento: pede de novo antes de gerar.
   const semFoto = drafts.some((d) => !d.data.photo);
@@ -272,6 +275,11 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
 
   return (
     <Shell>
+      {done.length > 0 && expirado && (
+        <p className="mt-5 rounded-2xl bg-mel/25 p-4 text-center text-[15px] font-bold leading-snug text-cacau">
+          Esse link de download já expirou, mas está tudo salvo aqui. Toque em &quot;Baixar meu kit de novo&quot; ou em &quot;Gerar agora&quot;: sai igualzinho, em segundos.
+        </p>
+      )}
       {done.length > 0 && <Done pets={done} email={email} bonusLinks={order.bonusLinks ?? []} extras={order.extras ?? []} onGenerate={generateExtras} locais={locais} onRegenerar={regenerar} />}
       {done.length > 0 && !drafts.length && failed && <p className="mt-3 rounded-xl bg-red-50 p-3 text-center text-sm font-bold text-red-700">{failed}</p>}
 
