@@ -19,8 +19,8 @@ import { BUCKET_KITS, BUCKET_PHOTOS, db, fichaPath } from './supabase';
  */
 export const DIAS_LEAD = 10;
 export const DIAS_REEMBOLSO = 15;
-/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 7 dias (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
-export const DIAS_KIT = 7;
+/** Kit de quem pagou: PDF, ZIP e bumps saem depois de 3 dias (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
+export const DIAS_KIT = 3;
 const DIAS_ORFAO = 2;
 const DIAS_EVENTOS = 90;
 const DIAS_WEBHOOK = 30;

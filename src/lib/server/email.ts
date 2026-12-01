@@ -120,7 +120,7 @@ export async function sendExtrasEmail(to: string, doNome: string, files: KitFile
   const natal = files.some((f) => f.kind.startsWith('natal'));
   const fig = files.some((f) => f.kind.startsWith('figurinha'));
   const title = natal && fig ? `O Kit Natal e as figurinhas ${quem} chegaram! 🎄` : natal ? `O Kit Natal ${quem} chegou! 🎄` : `As figurinhas ${quem} chegaram! 💬`;
-  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Prontinho! Tudo foi feito com a foto ${quem}. Os links valem por 7 dias. Depois, é só abrir a sua página de acesso e gerar de novo, igualzinho.</td></tr>${personalBlock(files, access)}`;
+  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Prontinho! Tudo foi feito com a foto ${quem}. Os links valem por 3 dias. Depois, é só abrir a sua página de acesso e gerar de novo, igualzinho.</td></tr>${personalBlock(files, access)}`;
   const pdf = files.find((f) => f.kind === 'natal-pdf');
   return send(to, title, layout(title, body), pdf ? [{ filename: pdf.name, path: pdf.url }] : undefined);
 }
@@ -150,7 +150,7 @@ export async function sendKitEmail(to: string, doNome: string, files: KitFile[],
     ...extraLinks,
   ];
   const body = `
-  <tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Os arquivos estão anexados a este e-mail: <b>o PDF dos documentos</b> (comece por ele: as páginas 2 a 5 explicam como imprimir e montar), <b>o PDF de bônus</b> personalizados e os guias em PDF. Imprima em A4, em tamanho real. Guarde este e-mail: os PDFs ficam anexados aqui. Os links abaixo valem por 7 dias; depois, é só abrir a sua página de acesso e tocar em "Baixar meu kit de novo".${access ? ` <a href="${access}" style="color:#6F2A7A;font-weight:bold">Abrir minha página</a>` : ''}</td></tr>
+  <tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Os arquivos estão anexados a este e-mail: <b>o PDF dos documentos</b> (comece por ele: as páginas 2 a 5 explicam como imprimir e montar), <b>o PDF de bônus</b> personalizados e os guias em PDF. Imprima em A4, em tamanho real. Guarde este e-mail: os PDFs ficam anexados aqui. Os links abaixo valem por 3 dias; depois, é só abrir a sua página de acesso e tocar em "Baixar meu kit de novo".${access ? ` <a href="${access}" style="color:#6F2A7A;font-weight:bold">Abrir minha página</a>` : ''}</td></tr>
   <tr><td style="padding-top:20px">${links
     .map((l) => `<p style="margin:0 0 10px"><a href="${l.url}" style="color:#6F2A7A;font-weight:bold;font-size:15px">⬇ ${l.label}</a></p>`)
     .join('')}</td></tr>
