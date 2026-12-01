@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { otimizada } from '@/lib/img';
 import { brand } from '@/config/brand';
 
 export function Logo({ className = '', size = 120, priority = false }: { className?: string; size?: number; priority?: boolean }) {
@@ -66,7 +67,7 @@ const AVATAR_COLORS = ['#E8789E', '#4D8FD6', '#4FA36F', '#E8833A', '#8A4BA0', '#
 export function Avatar({ name, photo, size = 44, className = '' }: { name: string; photo?: string; size?: number; className?: string }) {
   if (photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={photo} alt={name} width={size} height={size} loading="lazy" className={`shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />;
+    return <img src={otimizada(photo, size > 48 ? 256 : 128)} alt={name} width={size} height={size} loading="lazy" className={`shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />;
   const parts = name.replace(/\s+e\s+/i, ' ').trim().split(/\s+/);
   const initials = ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
   let h = 0;

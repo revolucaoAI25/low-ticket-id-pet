@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, BadgePercent, Bone, Car, Check, CreditCard, FileText, Gift, IdCard, Lock, Mail, PawPrint, Plane, Printer, ShieldCheck, Syringe, Timer, Trophy, Zap, type LucideIcon } from 'lucide-react';
+import { otimizada } from '@/lib/img';
 import { KitList } from './ExampleDocs';
 import { ExitIntent } from './ExitIntent';
 import Link from 'next/link';
@@ -209,7 +210,7 @@ export function Offer({ settings }: { settings: SiteSettings }) {
             <div key={i} className="h-[230px] shrink-0">
               {img.url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={img.url} alt={img.caption ?? 'Kit impresso com o pet'} loading="lazy" decoding="async" className="h-full w-auto rounded-2xl object-cover shadow-card" />
+                <img src={otimizada(img.url, 640)} alt={img.caption ?? 'Kit impresso com o pet'} loading="lazy" decoding="async" className="h-full w-auto rounded-2xl object-cover shadow-card" />
               ) : (
                 <Slot label={img.caption ?? ''} ratio="4 / 5" className="h-full" />
               )}
@@ -222,7 +223,7 @@ export function Offer({ settings }: { settings: SiteSettings }) {
       <Section title={`O que vem no kit ${doNome}`} subtitle={`${kitItems.length} documentos personalizados, prontos pra imprimir.`}>
         {settings.images.kitExample && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={settings.images.kitExample} alt="Exemplo do kit impresso" loading="lazy" className="mb-3 w-full rounded-3xl shadow-card" />
+          <img src={otimizada(settings.images.kitExample, 1080)} alt="Exemplo do kit impresso" loading="lazy" className="mb-3 w-full rounded-3xl shadow-card" />
         )}
         <KitList settings={settings} pet={pet} />
       </Section>
@@ -236,7 +237,7 @@ export function Offer({ settings }: { settings: SiteSettings }) {
               <div key={b.id} className="card overflow-hidden">
                 <div className="relative aspect-[387/615] bg-gradient-to-b from-[#FBF4EC] to-[#F4E8DA] p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={cover || `/bonus/${b.id}.webp`} alt={b.title} loading="lazy" className="h-full w-full object-contain drop-shadow-lg" />
+                  <img src={cover ? otimizada(cover, 384) : `/bonus/${b.id}.webp`} alt={b.title} loading="lazy" className="h-full w-full object-contain drop-shadow-lg" />
                   {b.personalized && <span className="absolute bottom-2 left-2 rounded-full bg-roxo px-2 py-0.5 text-[10px] font-extrabold uppercase text-white shadow">Personalizado</span>}
                 </div>
                 <div className="p-3">
@@ -265,7 +266,7 @@ export function Offer({ settings }: { settings: SiteSettings }) {
             <div key={i} className="h-[300px] shrink-0">
               {img.url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={img.url} alt={img.caption ?? 'Mensagem de cliente'} loading="lazy" decoding="async" className="h-full w-auto rounded-2xl border border-linha object-cover shadow-card" />
+                <img src={otimizada(img.url, 640)} alt={img.caption ?? 'Mensagem de cliente'} loading="lazy" decoding="async" className="h-full w-auto rounded-2xl border border-linha object-cover shadow-card" />
               ) : (
                 <Slot label={img.caption ?? ''} ratio="9 / 16" className="h-full" />
               )}
@@ -280,7 +281,7 @@ export function Offer({ settings }: { settings: SiteSettings }) {
           {instagram.length
             ? instagram.map((img, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={img.url} alt={img.caption ?? 'Comentário no Instagram'} loading="lazy" decoding="async" className="mx-auto w-full max-w-[360px] rounded-2xl border border-linha bg-white shadow-card" />
+                <img key={i} src={otimizada(img.url, 750)} alt={img.caption ?? 'Comentário no Instagram'} loading="lazy" decoding="async" className="mx-auto w-full max-w-[360px] rounded-2xl border border-linha bg-white shadow-card" />
               ))
             : proofSlots.instagram.map((label, i) => <Slot key={i} label={label} ratio="3 / 1" />)}
         </div>
@@ -469,7 +470,7 @@ function ProofImg({ src, caption, ratio }: { src: string; caption?: string; rati
   return (
     <figure>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={caption ?? ''} loading="lazy" className="w-full rounded-2xl object-cover shadow-card" style={ratio === 'auto' ? undefined : { aspectRatio: ratio }} />
+      <img src={otimizada(src, 828)} alt={caption ?? ''} loading="lazy" className="w-full rounded-2xl object-cover shadow-card" style={ratio === 'auto' ? undefined : { aspectRatio: ratio }} />
       {caption && <figcaption className="mt-1 text-center text-xs font-bold text-cacau/60">{caption}</figcaption>}
     </figure>
   );

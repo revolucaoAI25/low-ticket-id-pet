@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight, Baby, Check, Clock, Eye, House, Mail, MapPin, Plus, Printer, ShieldCheck, X } from 'lucide-react';
+import { otimizada } from '@/lib/img';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -394,7 +395,7 @@ function Opening({ settings, onStart }: { settings: SiteSettings; onStart: () =>
       <div className="mt-4 w-full">
         {settings.images.heroMockup ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={settings.images.heroMockup} alt="Kit Identidade Pet" className="mx-auto h-[29svh] w-auto max-w-full object-contain" fetchPriority="high" />
+          <img src={otimizada(settings.images.heroMockup, 828)} alt="Kit Identidade Pet" className="mx-auto h-[29svh] w-auto max-w-full object-contain" fetchPriority="high" />
         ) : (
           // Mockup estático (leve e instantâneo). Para trocar, suba uma imagem em /admin → Imagens.
           <Image src="/brand/kit-mockup-v6.webp" alt="RG, CNH, certidão, carteira de vacinação, carteirinha de torcedor e tag com QR Code do Kit Identidade Pet" width={900} height={684} priority quality={65} sizes="(max-width: 480px) 92vw, 420px" className="mx-auto h-[29svh] w-auto max-w-full object-contain" />

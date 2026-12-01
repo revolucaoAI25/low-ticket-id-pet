@@ -9,7 +9,7 @@ import { TEAMS } from '@/lib/teams';
 import { Modelos } from './Modelos';
 import { DEMO_AVATARS, DEMO_INSTAGRAM, DEMO_REAL_LIFE, DEMO_REVIEWS, DEMO_WHATSAPP } from '@/config/demo-proof';
 
-type Tab = 'funil' | 'pedidos' | 'webhooks' | 'modelos' | 'bumps' | 'oferta' | 'checkout' | 'rastreamento' | 'prova' | 'imagens' | 'bonus' | 'times' | 'contato';
+type Tab = 'funil' | 'pedidos' | 'webhooks' | 'armazenamento' | 'modelos' | 'bumps' | 'oferta' | 'checkout' | 'rastreamento' | 'prova' | 'imagens' | 'bonus' | 'times' | 'contato';
 const TABS: [Tab, string][] = [
   ['funil', 'Funil'],
   ['pedidos', 'Pedidos'],
@@ -24,6 +24,7 @@ const TABS: [Tab, string][] = [
   ['bumps', 'Order bumps'],
   ['times', 'Times'],
   ['contato', 'Suporte'],
+  ['armazenamento', 'Armazenamento'],
 ];
 
 export function Admin() {
@@ -112,6 +113,7 @@ export function Admin() {
         {tab === 'funil' && <Funnel />}
         {tab === 'pedidos' && <Orders />}
         {tab === 'webhooks' && <Webhooks />}
+        {tab === 'armazenamento' && <Armazenamento />}
         {tab === 'modelos' && <Modelos settings={s} />}
 
         {tab === 'oferta' && (
@@ -495,6 +497,91 @@ interface HookRow {
   product: string;
   email: string;
   payload: unknown;
+}
+
+type Cat = { arquivos: number; bytes: number };
+type Limpeza = {
+  executado: boolean;
+  buckets: Record<string, Cat>;
+  apagar: Record<'fotosLeadsAntigos' | 'fotosSemUso' | 'kitsSemUso' | 'reembolsados', Cat>;
+  manter: Record<'kitsPagos' | 'fotosPagas' | 'fotosLeadsRecentes', Cat>;
+  tabelas: { eventosAntigos: number; webhooksAntigos: number };
+  erros: string[];
+};
+const tamanho = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${(b / 1e6).toFixed(0)} MB`);
+
+/** Espaço usado no Supabase e limpeza do que não é mais necessário (também roda sozinha todo dia). */
+function Armazenamento() {
+  const [r, setR] = useState<Limpeza | null>(null);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const chamar = useCallback(async (executar: boolean) => {
+    setBusy(true);
+    setMsg(executar ? 'Limpando… (pode levar até 1 minuto)' : 'Calculando…');
+    const res = await fetch('/api/admin/limpeza', { method: executar ? 'POST' : 'GET', cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) return setMsg(d.error || 'Erro');
+    setR(d);
+    setMsg(executar ? (d.erros?.length ? `Concluído com avisos: ${d.erros.join(' · ')}` : 'Limpeza concluída. O painel do Supabase leva até 1 hora para atualizar.') : '');
+  }, []);
+  useEffect(() => {
+    chamar(false);
+  }, [chamar]);
+  const linha = (t: string, c: Cat, d?: string) => (
+    <li className="flex items-start justify-between gap-3 py-2 text-sm">
+      <span>
+        <b>{t}</b>
+        {d && <span className="block text-xs text-cacau/60">{d}</span>}
+      </span>
+      <span className="shrink-0 text-right font-bold">
+        {tamanho(c.bytes)}
+        <span className="block text-xs font-semibold text-cacau/60">{c.arquivos} arquivos</span>
+      </span>
+    </li>
+  );
+  const total = r ? Object.values(r.apagar).reduce((s, c) => s + c.bytes, 0) : 0;
+  return (
+    <Card title="Armazenamento" hint="O que ocupa espaço no Supabase. A limpeza roda sozinha todo dia; o botão abaixo roda na hora. Kits, fichas (QR Code) e fotos de quem pagou nunca são apagados.">
+      {msg && <p className="rounded-xl bg-areia p-2 text-sm font-bold">{msg}</p>}
+      {r && (
+        <>
+          <p className="text-sm font-bold">
+            Em uso agora: {Object.entries(r.buckets).map(([b, c]) => `${b} ${tamanho(c.bytes)}`).join(' · ')}
+          </p>
+          <h3 className="mt-2 font-extrabold">Pode apagar ({tamanho(total)})</h3>
+          <ul className="divide-y divide-linha">
+            {linha('Fotos de quem não comprou', r.apagar.fotosLeadsAntigos, 'Quiz feito há mais de 10 dias, sem pagamento. Se a pessoa comprar depois, o site pede a foto de novo.')}
+            {linha('Fotos substituídas', r.apagar.fotosSemUso, 'Versões antigas de fotos trocadas.')}
+            {linha('Arquivos de kit sem uso', r.apagar.kitsSemUso, 'Kits gerados de novo ou de pets que não existem mais.')}
+            {linha('Reembolsos e chargebacks', r.apagar.reembolsados, 'Kits e fotos de compras devolvidas há mais de 15 dias.')}
+          </ul>
+          <p className="text-xs text-cacau/60">
+            Também apaga {r.tabelas.eventosAntigos} eventos do funil com mais de 90 dias e {r.tabelas.webhooksAntigos} registros de webhook com mais de 30 dias.
+          </p>
+          <h3 className="mt-2 font-extrabold">Fica guardado</h3>
+          <ul className="divide-y divide-linha">
+            {linha('Kits e fichas de clientes', r.manter.kitsPagos)}
+            {linha('Fotos de clientes', r.manter.fotosPagas)}
+            {linha('Fotos de quizzes recentes', r.manter.fotosLeadsRecentes, 'Ainda podem virar compra.')}
+          </ul>
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} className="btn-primary !min-h-[44px] !px-4 !text-base disabled:opacity-50" onClick={() => chamar(false)}>
+          Atualizar
+        </button>
+        <button
+          type="button"
+          disabled={busy || !total}
+          className="btn-cta !min-h-[44px] !w-auto !px-4 !text-base disabled:opacity-50"
+          onClick={() => confirm(`Apagar ${tamanho(total)}? Isso não pode ser desfeito.`) && chamar(true)}
+        >
+          Limpar agora
+        </button>
+      </div>
+    </Card>
+  );
 }
 
 function Webhooks() {

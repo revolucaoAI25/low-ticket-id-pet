@@ -76,6 +76,8 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [tab, setTab] = useState(0);
   const [agree, setAgree] = useState(false);
+  // Foto de lead antigo pode ter sido apagada na limpeza do armazenamento: pede de novo antes de gerar.
+  const semFoto = drafts.some((d) => !d.data.photo);
   const [phase, setPhase] = useState<{ step: string; pct: number } | null>(null);
   const [failed, setFailed] = useState('');
 
@@ -301,7 +303,12 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
               <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#6F2A7A]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
               Conferi tudo com atenção. Sei que depois de gerar o kit não dá para alterar os dados.
             </label>
-            <button type="button" disabled={!agree} onClick={generate} className="btn-cta shine mt-4 disabled:opacity-50">
+            {semFoto && (
+              <p className="mt-3 rounded-xl bg-mel/25 p-3 text-center text-sm font-bold text-cacau">
+                Falta a foto {drafts.length > 1 ? 'de um dos pets' : 'do pet'}. Toque na foto lá em cima para enviar e depois gere o kit.
+              </p>
+            )}
+            <button type="button" disabled={!agree || semFoto} onClick={generate} className="btn-cta shine mt-4 disabled:opacity-50">
               <Mail size={20} /> Gerar meu kit e enviar pro e-mail
             </button>
             {email && <p className="mt-3 text-center text-sm font-bold text-cacau/60">Vamos enviar para {email}</p>}
