@@ -122,7 +122,7 @@ export async function sendExtrasEmail(to: string, doNome: string, files: KitFile
   const natal = files.some((f) => f.kind.startsWith('natal'));
   const fig = files.some((f) => f.kind.startsWith('figurinha'));
   const title = natal && fig ? `O Kit Natal e as figurinhas ${quem} chegaram! 🎄` : natal ? `O Kit Natal ${quem} chegou! 🎄` : `As figurinhas ${quem} chegaram! 💬`;
-  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Prontinho! Tudo foi feito com a foto ${quem}. Os links valem por 12 horas. Depois, é só abrir a sua página de acesso e gerar de novo, igualzinho.</td></tr>${personalBlock(files, access)}`;
+  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Prontinho! Tudo foi feito com a foto ${quem}. <b>Salve as artes e as figurinhas no celular agora:</b> os links abaixo ficam disponíveis por 12 horas. Depois disso, é só abrir a sua página do kit e gerar de novo, igualzinho.</td></tr>${personalBlock(files, access)}`;
   const pdf = files.find((f) => f.kind === 'natal-pdf');
   return send(to, title, layout(title, body), pdf ? [{ filename: pdf.name, path: pdf.url }] : undefined);
 }
@@ -143,16 +143,21 @@ export async function sendKitEmail(to: string, doNome: string, files: KitFile[],
   const quem = doNome && doNome !== 'do seu pet' ? doNome : 'do seu pet';
   const title = `O kit ${quem} chegou! 🎉`;
   const pdfs = files.filter((f) => f.kind === 'kit-pdf' || f.kind === 'bonus-pdf');
-  const zip = files.find((f) => f.kind === 'zip');
   const ficha = files.find((f) => f.kind === 'ficha');
+  // Os PDFs vão anexados e saem do servidor em 1 hora: no corpo do e-mail ficam só os links que não vencem.
   const links = [
-    ...pdfs.map((f) => ({ label: f.kind === 'kit-pdf' ? 'Documentos para imprimir (PDF)' : 'Bônus: Kit Aniversário e Kit Quem Cuida (PDF)', url: f.url })),
-    ...(zip ? [{ label: 'Imagens soltas em alta resolução (.zip, opcional)', url: zip.url }] : []),
+    ...(access ? [{ label: 'Minha página do kit (baixar de novo, imagens soltas em .zip)', url: access }] : []),
     ...(ficha ? [{ label: 'Identidade que abre no QR Code da tag (fica sempre disponível)', url: ficha.url }] : []),
     ...extraLinks,
   ];
   const body = `
-  <tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">Os arquivos estão anexados a este e-mail: <b>o PDF dos documentos</b> (comece por ele: as páginas 2 a 5 explicam como imprimir e montar), <b>o PDF de bônus</b> personalizados e os guias em PDF. Imprima em A4, em tamanho real. Guarde este e-mail: os PDFs ficam anexados aqui. Os links abaixo valem por 12 horas; depois, é só abrir a sua página de acesso e tocar em "Baixar meu kit de novo".${access ? ` <a href="${access}" style="color:#6F2A7A;font-weight:bold">Abrir minha página</a>` : ''}</td></tr>
+  <tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center"><b>O seu kit está anexado a este e-mail.</b> Baixe os anexos agora e salve no celular ou no computador:</td></tr>
+  <tr><td style="padding-top:10px;font-size:15px;line-height:1.6">
+    <p style="margin:0 0 6px">📄 <b>PDF dos documentos</b>: comece por ele. As páginas 2 a 5 explicam como imprimir e montar.</p>
+    <p style="margin:0 0 6px">🎁 <b>PDF de bônus</b> personalizados e os guias em PDF.</p>
+    <p style="margin:0">🖨️ Imprima em A4, em tamanho real (100%).</p>
+  </td></tr>
+  <tr><td style="padding-top:12px"><div style="background:#FFF4DD;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;color:#4a3426"><b>Importante:</b> baixe tudo o quanto antes. Os anexos ficam guardados neste e-mail, mas os arquivos no nosso site ficam disponíveis só por pouco tempo. Perdeu algum? Abra a sua página do kit (link abaixo) e toque em <b>"Baixar meu kit de novo"</b>: ele é gerado igualzinho, em segundos.</div></td></tr>
   <tr><td style="padding-top:20px">${links
     .map((l) => `<p style="margin:0 0 10px"><a href="${l.url}" style="color:#6F2A7A;font-weight:bold;font-size:15px">⬇ ${l.label}</a></p>`)
     .join('')}</td></tr>

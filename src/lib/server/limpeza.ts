@@ -21,7 +21,11 @@ export const DIAS_LEAD = 10;
 export const DIAS_REEMBOLSO = 15;
 /** Kit de quem pagou: PDF, ZIP e bumps saem depois de 12 horas (os PDFs continuam anexados no e-mail e o cliente gera de novo na página de acesso). A ficha do QR Code fica sempre. */
 export const HORAS_KIT = 12;
-const DIAS_KIT = HORAS_KIT / 24;
+/** PDFs e ZIP do kit: 1 hora basta (os PDFs vão anexados no e-mail e a tela final baixa do próprio aparelho). */
+export const HORAS_KIT_PDF = 1;
+const KINDS_PDF = new Set(['kit-pdf', 'bonus-pdf', 'zip']);
+/** Validade de cada arquivo do kit, em horas (a ficha do QR Code não vence). */
+export const horasDoArquivo = (kind: string) => (kind === 'ficha' ? Infinity : KINDS_PDF.has(kind) ? HORAS_KIT_PDF : HORAS_KIT);
 const DIAS_ORFAO = 2;
 const DIAS_EVENTOS = 90;
 const DIAS_WEBHOOK = 30;
@@ -144,13 +148,16 @@ async function remover(bucket: string, paths: string[], erros: string[]) {
 }
 
 /**
- * Rápida (sem listar o Storage): tira os arquivos de kit com mais de HORAS_KIT horas, pela lista de arquivos de cada pet.
+ * Rápida (sem listar o Storage): tira os arquivos de kit vencidos (PDFs e ZIP: 1 hora; Natal e figurinhas: 12 horas),
+ * pela lista de arquivos de cada pet.
  * Roda depois de cada kit gerado (o cron da Vercel no plano gratuito é só uma vez por dia).
  */
 export async function arquivarKits(limite = 40): Promise<number> {
   const sb = db();
   if (!sb) return 0;
-  const corte = Date.now() - HORAS_KIT * 3_600_000;
+  const agora = Date.now();
+  const corte = agora - HORAS_KIT_PDF * 3_600_000;
+  const vencido = (f: { kind: string; at?: string }, enviado: string) => agora - Date.parse(f.at ?? enviado) > horasDoArquivo(f.kind) * 3_600_000;
   const { data, error } = await sb
     .from('pets')
     .select('id, files, submitted_at')
@@ -162,7 +169,7 @@ export async function arquivarKits(limite = 40): Promise<number> {
   let feitos = 0;
   for (const p of (data ?? []) as { id: string; files: { url: string; kind: string; at?: string }[] | null; submitted_at: string }[]) {
     if (feitos >= limite) break;
-    const vencidos = (p.files ?? []).filter((f) => f.kind !== 'ficha' && Date.parse(f.at ?? p.submitted_at) < corte);
+    const vencidos = (p.files ?? []).filter((f) => vencido(f, p.submitted_at));
     if (!vencidos.length) continue;
     const paths = vencidos.map((f) => caminho(f.url, BUCKET_KITS)).filter((c): c is string => !!c && !c.startsWith('fichas/'));
     if (paths.length) {
@@ -242,7 +249,7 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
     if (s === 'reembolsado') {
       soma(r.apagar.reembolsados, a);
       apagarKits.push(a.path);
-    } else if (s === 'pago' && !a.path.startsWith('fichas/') && agora - a.created > DIAS_KIT * dia) {
+    } else if (s === 'pago' && !a.path.startsWith('fichas/') && agora - a.created > (/\/(kit\.pdf|bonus\.pdf|imagens\.zip)$/.test(a.path) ? HORAS_KIT_PDF : HORAS_KIT) * 3_600_000) {
       soma(r.apagar.kitsAntigos, a);
       apagarKits.push(a.path);
       petsArquivados.add(p!.id);

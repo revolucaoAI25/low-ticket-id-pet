@@ -77,6 +77,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [tab, setTab] = useState(0);
   const [agree, setAgree] = useState(false);
+  const [locais, setLocais] = useState<Record<string, { label: string; kind: string; url: string }[]>>({});
   // Foto de lead antigo pode ter sido apagada na limpeza do armazenamento: pede de novo antes de gerar.
   const semFoto = drafts.some((d) => !d.data.photo);
   const [phase, setPhase] = useState<{ step: string; pct: number } | null>(null);
@@ -153,6 +154,9 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
         }
         setPhase({ step: 'Mandando tudo pro seu e-mail…', pct: 97 });
         await call({ action: 'finish', petId: pet.id, files: files.map((f) => ({ name: f.label, path: urls[f.name].path, kind: f.kind })) });
+        // A tela final baixa do próprio aparelho: os PDFs e o ZIP saem do servidor em 1 hora.
+        const kitLocal = files.filter((f) => KIT_KINDS.has(f.kind)).map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) }));
+        setLocais((c) => ({ ...c, [pet.id]: kitLocal }));
       }
       track('KitGerado', { pets: total }, { pixel: false });
       setPhase(null);
@@ -168,7 +172,6 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
    * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 12 horas): gera de novo no aparelho,
    * com os mesmos dados, foto e semente, e oferece para baixar. Não envia nada para o servidor.
    */
-  const [locais, setLocais] = useState<Record<string, { label: string; kind: string; url: string }[]>>({});
   async function regenerar(pet: PetView) {
     setFailed('');
     try {
@@ -176,7 +179,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
       const phone = pet.data.tutors?.find((t) => t.phone)?.phone || order?.customer?.phone || '';
       const ctx = buildDocContext({ pet: pet.data, settings, seed: pet.id, slug: pet.slug, phone });
       const files = await buildPackage(ctx, (n, t) => setPhase({ step: `Gerando o kit ${doPet(pet.data)} de novo…`, pct: 5 + Math.round((n / t) * 92) }));
-      setLocais((c) => ({ ...c, [pet.id]: files.filter((f) => f.kind !== 'ficha').map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) })) }));
+      setLocais((c) => ({ ...c, [pet.id]: files.filter((f) => KIT_KINDS.has(f.kind)).map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) })) }));
       track('KitRegerado', {}, { pixel: false });
       setPhase(null);
     } catch (e) {
@@ -370,6 +373,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 /* ---------------- kit enviado ---------------- */
 
 const PERSONAL_KINDS = new Set(['natal-arte', 'natal-pdf', 'natal-zip', 'figurinha', 'figurinhas-zip']);
+/** Arquivos principais do kit (ficam 1 hora no servidor; depois, o cliente gera de novo no aparelho). */
+const KIT_KINDS = new Set(['kit-pdf', 'bonus-pdf', 'zip']);
 
 function Done({
   pets,
@@ -430,7 +435,7 @@ function Done({
                 </a>
               );
             })}
-            {p.files.filter((f) => !PERSONAL_KINDS.has(f.kind)).map((f) => {
+            {p.files.filter((f) => !PERSONAL_KINDS.has(f.kind) && !(locais[p.id] && KIT_KINDS.has(f.kind))).map((f) => {
               const I = icon[f.kind] ?? Download;
               return (
                 <a key={f.url} href={f.url} target="_blank" rel="noreferrer" download className="flex items-center gap-3 rounded-2xl bg-areia/60 p-3 font-bold active:bg-areia">
