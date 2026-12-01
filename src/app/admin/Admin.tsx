@@ -506,6 +506,7 @@ type Limpeza = {
   apagar: Record<'fotosLeadsAntigos' | 'fotosSemUso' | 'kitsSemUso' | 'reembolsados', Cat>;
   manter: Record<'kitsPagos' | 'fotosPagas' | 'fotosLeadsRecentes', Cat>;
   tabelas: { eventosAntigos: number; webhooksAntigos: number };
+  fichas: { pesadas: Cat; comprimidas: number; economia: number };
   erros: string[];
 };
 const tamanho = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(2)} GB` : `${(b / 1e6).toFixed(0)} MB`);
@@ -559,6 +560,15 @@ function Armazenamento() {
           <p className="text-xs text-cacau/60">
             Também apaga {r.tabelas.eventosAntigos} eventos do funil com mais de 90 dias e {r.tabelas.webhooksAntigos} registros de webhook com mais de 30 dias.
           </p>
+          <h3 className="mt-2 font-extrabold">Comprimir</h3>
+          <ul className="divide-y divide-linha">
+            {linha('Fichas do QR Code em resolução de impressão', r.fichas.pesadas, 'Ficam com 1080 px (tela de celular), ~5x menores, no mesmo endereço: o QR Code continua funcionando. Cerca de 40 por vez; o resto na próxima limpeza.')}
+          </ul>
+          {r.executado && r.fichas.comprimidas > 0 && (
+            <p className="text-sm font-bold text-verde">
+              {r.fichas.comprimidas} fichas comprimidas ({tamanho(r.fichas.economia)} a menos).
+            </p>
+          )}
           <h3 className="mt-2 font-extrabold">Fica guardado</h3>
           <ul className="divide-y divide-linha">
             {linha('Kits e fichas de clientes', r.manter.kitsPagos)}
@@ -573,9 +583,9 @@ function Armazenamento() {
         </button>
         <button
           type="button"
-          disabled={busy || !total}
+          disabled={busy || (!total && !r?.fichas.pesadas.arquivos)}
           className="btn-cta !min-h-[44px] !w-auto !px-4 !text-base disabled:opacity-50"
-          onClick={() => confirm(`Apagar ${tamanho(total)}? Isso não pode ser desfeito.`) && chamar(true)}
+          onClick={() => confirm(`Apagar ${tamanho(total)} e comprimir as fichas? Isso não pode ser desfeito.`) && chamar(true)}
         >
           Limpar agora
         </button>

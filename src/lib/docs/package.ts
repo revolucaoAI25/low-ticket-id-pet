@@ -16,6 +16,23 @@ export interface PackageFile {
   type: string;
 }
 
+/**
+ * A ficha só é vista no celular de quem escaneia o QR Code: não precisa da resolução de impressão.
+ * Era gerada com 1800 x 3200 px (~1,5 MB). Com 1080 px de largura (tela de celular) fica ~5x menor e nítida.
+ */
+async function fichaLeve(canvas: HTMLCanvasElement): Promise<Blob> {
+  const w = Math.min(1080, canvas.width);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = Math.round((canvas.height * w) / canvas.width);
+  const g = c.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(canvas, 0, 0, c.width, c.height);
+  const b = await toBlob(c, 'image/jpeg', 0.82);
+  c.width = 0;
+  return b;
+}
+
 const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), type, q));
 
@@ -75,7 +92,7 @@ export async function buildPackage(c: DocContext, onProgress?: (done: number, to
           const suffix = doc.pages.length > 1 ? `-${slug(page.label)}` : '';
           zipFiles[`${group}/${fileName(doc, ctx, suffix)}.${png ? 'png' : 'jpg'}`] = [new Uint8Array(await img.arrayBuffer()), { level: 0 }];
         }
-        if (doc.id === 'ficha') ficha = await toBlob(canvas, 'image/jpeg', 0.9);
+        if (doc.id === 'ficha') ficha = await fichaLeve(canvas);
         if (!planned.has(page.id)) console.warn('página fora do plano de impressão:', page.id);
         if (a4) {
           rendered.set(page.id, { page, data: canvas.toDataURL('image/jpeg', 0.92) });

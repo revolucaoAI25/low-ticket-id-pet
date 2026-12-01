@@ -43,8 +43,29 @@ export type Relatorio = {
   };
   manter: { kitsPagos: Categoria; fotosPagas: Categoria; fotosLeadsRecentes: Categoria };
   tabelas: { eventosAntigos: number; webhooksAntigos: number };
+  /** Fichas do QR Code antigas, geradas em resolução de impressão: são comprimidas no mesmo endereço (o QR continua igual). */
+  fichas: { pesadas: Categoria; comprimidas: number; economia: number };
   erros: string[];
 };
+
+const FICHA_PESADA = 450_000;
+
+/** Reduz a ficha para 1080 px de largura (tela de celular), no mesmo caminho: o QR Code continua apontando para ela. */
+async function comprimirFicha(path: string): Promise<number> {
+  const sb = db()!;
+  const { data, error } = await sb.storage.from(BUCKET_KITS).download(path);
+  if (error || !data) throw new Error(error?.message ?? 'download');
+  const antes = data.size;
+  const sharp = (await import('sharp')).default;
+  const buf = await sharp(Buffer.from(await data.arrayBuffer()))
+    .resize({ width: 1080, withoutEnlargement: true })
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toBuffer();
+  if (buf.length >= antes * 0.9) return 0;
+  const up = await sb.storage.from(BUCKET_KITS).upload(path, buf, { contentType: 'image/jpeg', upsert: true });
+  if (up.error) throw new Error(up.error.message);
+  return antes - buf.length;
+}
 
 const dia = 86_400_000;
 const vazio = (): Categoria => ({ arquivos: 0, bytes: 0 });
@@ -53,29 +74,24 @@ const soma = (c: Categoria, a: Arq) => {
   c.bytes += a.size;
 };
 
-/** Lista todos os arquivos de um bucket (pastas de 1 nível: <petId>/arquivo, fichas/arquivo). */
-async function listar(bucket: string): Promise<Arq[]> {
+/**
+ * Lista os arquivos dos buckets numa consulta só (função `arquivos_storage`, ver supabase/limpeza.sql).
+ * A API de Storage só lista uma pasta por vez: com milhares de pets isso vira milhares de chamadas
+ * e o Supabase recusa ("Too many connections").
+ */
+async function listarTudo(): Promise<Record<string, Arq[]>> {
   const sb = db()!;
-  const out: Arq[] = [];
-  const pagina = async (prefixo: string) => {
-    const itens: { name: string; id: string | null; metadata: { size?: number } | null; created_at: string | null }[] = [];
-    for (let off = 0; ; off += 1000) {
-      const { data, error } = await sb.storage.from(bucket).list(prefixo, { limit: 1000, offset: off, sortBy: { column: 'name', order: 'asc' } });
-      if (error) throw new Error(`${bucket}/${prefixo}: ${error.message}`);
-      itens.push(...(data ?? []));
-      if (!data || data.length < 1000) break;
+  const out: Record<string, Arq[]> = { [BUCKET_PHOTOS]: [], [BUCKET_KITS]: [] };
+  for (let off = 0; ; off += 1000) {
+    const { data, error } = await sb.rpc('arquivos_storage').range(off, off + 999);
+    if (error) {
+      if (/arquivos_storage/.test(error.message) || error.code === 'PGRST202')
+        throw new Error('Falta criar a função arquivos_storage no Supabase: abra o SQL Editor e rode o arquivo supabase/limpeza.sql (uma vez só).');
+      throw new Error(`arquivos: ${error.message}`);
     }
-    return itens;
-  };
-  for (const it of await pagina('')) {
-    if (it.id === null) {
-      for (const f of await pagina(it.name)) {
-        if (f.id === null) continue;
-        out.push({ path: `${it.name}/${f.name}`, size: f.metadata?.size ?? 0, created: f.created_at ? Date.parse(f.created_at) : 0 });
-      }
-    } else {
-      out.push({ path: it.name, size: it.metadata?.size ?? 0, created: it.created_at ? Date.parse(it.created_at) : 0 });
-    }
+    const rows = (data ?? []) as { bucket: string; path: string; size: number; created: string }[];
+    for (const r of rows) out[r.bucket]?.push({ path: r.path, size: Number(r.size) || 0, created: Date.parse(r.created) || 0 });
+    if (rows.length < 1000) break;
   }
   return out;
 }
@@ -105,9 +121,16 @@ const caminho = (url: string | null | undefined, bucket: string) => {
 
 const fotosDoPet = (p: Pet) => [p.photo_url, p.data?.photo, ...(p.data?.photos ?? []), ...(p.data?.extras?.photos ?? [])];
 
+/** A função da Vercel tem 60 s: o que não der tempo fica para a próxima rodada (diária ou no botão). */
+let prazo = 0;
+
 async function remover(bucket: string, paths: string[], erros: string[]) {
   const sb = db()!;
   for (let i = 0; i < paths.length; i += 100) {
+    if (Date.now() > prazo) {
+      erros.push(`${bucket}: faltaram ${paths.length - i} arquivos (tempo esgotado). Clique em Limpar agora de novo.`);
+      return;
+    }
     const { error } = await sb.storage.from(bucket).remove(paths.slice(i, i + 100));
     if (error) erros.push(`${bucket}: ${error.message}`);
   }
@@ -117,16 +140,22 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
   const sb = db();
   if (!sb) throw new Error('Supabase não configurado');
   const agora = Date.now();
+  prazo = agora + 48_000;
   const r: Relatorio = {
     executado: executar,
     buckets: {},
     apagar: { fotosLeadsAntigos: vazio(), fotosSemUso: vazio(), kitsSemUso: vazio(), reembolsados: vazio() },
     manter: { kitsPagos: vazio(), fotosPagas: vazio(), fotosLeadsRecentes: vazio() },
     tabelas: { eventosAntigos: 0, webhooksAntigos: 0 },
+    fichas: { pesadas: vazio(), comprimidas: 0, economia: 0 },
     erros: [],
   };
 
-  const [todos, fotos, kits] = await Promise.all([pets(), listar(BUCKET_PHOTOS), listar(BUCKET_KITS)]);
+  // Em sequência (não em paralelo) para usar uma conexão por vez no plano gratuito.
+  const todos = await pets();
+  const arquivos = await listarTudo();
+  const fotos = arquivos[BUCKET_PHOTOS];
+  const kits = arquivos[BUCKET_KITS];
   r.buckets[BUCKET_PHOTOS] = { arquivos: fotos.length, bytes: fotos.reduce((s, a) => s + a.size, 0) };
   r.buckets[BUCKET_KITS] = { arquivos: kits.length, bytes: kits.reduce((s, a) => s + a.size, 0) };
 
@@ -163,6 +192,7 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
 
   // Kits (arquivos gerados depois do pagamento + ficha do QR Code)
   const apagarKits: string[] = [];
+  const pesadas: Arq[] = [];
   const kitsUsados = new Set([...todos.values()].flatMap((p) => (p.files ?? []).map((f) => caminho(f.url, BUCKET_KITS)).filter(Boolean) as string[]));
   for (const a of kits) {
     const p = a.path.startsWith('fichas/') ? fichas.get(a.path) : todos.get(a.path.split('/')[0]);
@@ -177,28 +207,49 @@ export async function limpar(executar: boolean): Promise<Relatorio> {
     } else if (s === 'sem-pet' && velho) {
       soma(r.apagar.kitsSemUso, a);
       apagarKits.push(a.path);
-    } else soma(r.manter.kitsPagos, a);
+    } else {
+      soma(r.manter.kitsPagos, a);
+      if (a.path.startsWith('fichas/') && a.size > FICHA_PESADA) pesadas.push(a);
+    }
   }
+
+  for (const a of pesadas) soma(r.fichas.pesadas, a);
 
   const limiteEv = new Date(agora - DIAS_EVENTOS * dia).toISOString();
   const limiteWh = new Date(agora - DIAS_WEBHOOK * dia).toISOString();
-  const [ev, wh] = await Promise.all([
-    sb.from('funnel_events').select('id', { count: 'exact', head: true }).lt('created_at', limiteEv),
-    sb.from('webhook_logs').select('id', { count: 'exact', head: true }).lt('created_at', limiteWh),
-  ]);
+  const ev = await sb.from('funnel_events').select('id', { count: 'exact', head: true }).lt('created_at', limiteEv);
+  const wh = await sb.from('webhook_logs').select('id', { count: 'exact', head: true }).lt('created_at', limiteWh);
   r.tabelas = { eventosAntigos: ev.count ?? 0, webhooksAntigos: wh.count ?? 0 };
 
   if (executar) {
     await remover(BUCKET_PHOTOS, apagarFotos, r.erros);
     await remover(BUCKET_KITS, apagarKits, r.erros);
     // O pet do lead antigo fica sem foto: se ele pagar depois, a página de confirmação pede a foto de novo.
-    for (const id of petsSemFoto) {
+    const ids = [...petsSemFoto];
+    for (let i = 0; i < ids.length && Date.now() < prazo; i += 200) {
+      const { error } = await sb.from('pets').update({ photo_url: null }).in('id', ids.slice(i, i + 200));
+      if (error) r.erros.push(`pets: ${error.message}`);
+    }
+    for (const id of ids) {
+      if (Date.now() > prazo) break;
       const p = todos.get(id)!;
+      if (!p.data?.photo && !p.data?.photos?.length && !p.data?.extras?.photos?.length) continue;
       const { photo: _foto, ...resto } = p.data;
       void _foto;
       const data = { ...resto, photos: [], extras: p.data.extras ? { ...p.data.extras, photos: [] } : p.data.extras };
-      const { error } = await sb.from('pets').update({ photo_url: null, data }).eq('id', id);
+      const { error } = await sb.from('pets').update({ data }).eq('id', id);
       if (error) r.erros.push(`pet ${id}: ${error.message}`);
+    }
+    for (const f of pesadas) {
+      if (Date.now() > prazo) break;
+      try {
+        const eco = await comprimirFicha(f.path);
+        r.fichas.comprimidas++;
+        r.fichas.economia += eco;
+      } catch (e) {
+        r.erros.push(`ficha ${f.path}: ${(e as Error).message}`);
+        if (r.erros.length > 20) break;
+      }
     }
     const a = await sb.from('funnel_events').delete().lt('created_at', limiteEv);
     if (a.error) r.erros.push(`funnel_events: ${a.error.message}`);
