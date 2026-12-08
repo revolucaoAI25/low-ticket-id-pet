@@ -9,7 +9,7 @@ Anúncio (Meta) ──UTMs──▶ Quiz ──▶ Oferta ──clique──▶ 
                                                          │
                        ┌──────── webhook ────────────────┼──────────── webhook ───────┐
                        ▼                                 ▼                            ▼
-          /api/webhooks/kiwify (libera e manda   /obrigado → /confirmar           Utmify (atribuição)
+          /api/webhooks/kiwify (libera e manda   /pet-liberado-5h2w → /confirmar           Utmify (atribuição)
            o e-mail "confirme os dados")         (confere 1 vez → kit no e-mail)
 ```
 
@@ -27,7 +27,7 @@ Anúncio (Meta) ──UTMs──▶ Quiz ──▶ Oferta ──clique──▶ 
 5. Cole os 3 links em **/admin → Checkouts**.
 
 ### Página de obrigado
-Em cada produto: **Configurações → Página de obrigado personalizada** → `https://SEU-DOMINIO/obrigado`.
+Em cada produto: **Configurações → Página de obrigado personalizada** → `https://SEU-DOMINIO/pet-liberado-5h2w`.
 
 ### Webhook (libera o kit)
 1. **Apps → Webhooks → Criar webhook**.
@@ -44,7 +44,7 @@ Em cada produto: **Configurações → Pixel** → Facebook → cole o **mesmo I
 ### ✅ Teste antes de anunciar
 Faça uma compra real de teste (Pix) e confira:
 - o checkout abriu com nome, e-mail e telefone preenchidos (se não preencher, ajuste os nomes dos parâmetros em **/admin → Checkouts**);
-- a página `/obrigado` levou para a confirmação; depois de confirmar, o kit chegou no e-mail num PDF só (capa, instruções, documentos, bônus e bumps);
+- a página `/pet-liberado-5h2w` levou para a confirmação; depois de confirmar, o kit chegou no e-mail num PDF só (capa, instruções, documentos, bônus e bumps);
 - o QR Code da tag impressa abre a identidade do pet no celular;
 - o pedido aparece no Supabase (tabela `orders`) e a tabela `webhook_logs` mostra o que a Kiwify mandou;
 - o "+1 pet" liberou a segunda vaga (se comprou o bump).

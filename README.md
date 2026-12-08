@@ -10,7 +10,7 @@ Funil de quiz que vende o Kit Identidade Pet (R$ 19,90): o anúncio cai direto n
 |---|---|
 | `/` | Abertura + quiz. Nada trava: tudo tem "Pular". Respostas salvas no navegador. |
 | `/resultado` | Resultado e oferta, barra fixa de compra, timer. |
-| `/obrigado` | Página de obrigado da Kiwify. Espera o webhook e leva para a confirmação. |
+| `/pet-liberado-5h2w` | Página de obrigado da Kiwify (endereço difícil de adivinhar; não linke em lugar nenhum). Espera o webhook e leva para a confirmação. |
 | `/confirmar/[link]` | Confirmação única: confere os dados, completa saúde/veterinário/contatos/cor favorita/fotos extras, gera o kit e envia por e-mail. Depois disso mostra só os downloads. |
 | `/q/[código]` | Link curto do QR Code da tag: redireciona para a imagem estática da identidade do pet (sem página, sem Modo Perdido). |
 | `/admin` | Painel: pedidos (reenviar e-mail, liberar edição), checkouts, preço, pixel, prova social, templates, conferência dos documentos, PDFs, times, funil. |

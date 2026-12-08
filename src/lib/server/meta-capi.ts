@@ -49,7 +49,7 @@ export async function capiPurchase(p: CapiPurchase): Promise<true | string> {
         event_time: p.eventTime ?? Math.floor(Date.now() / 1000),
         event_id: `kiwify-${p.orderId}`,
         action_source: 'website',
-        event_source_url: `${siteUrl()}/obrigado`,
+        event_source_url: `${siteUrl()}/pet-liberado-5h2w`,
         user_data,
         custom_data: { currency: 'BRL', value: Math.round(p.value * 100) / 100, content_name: p.contentName, order_id: p.orderId },
       },

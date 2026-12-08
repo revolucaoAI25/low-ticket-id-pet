@@ -48,7 +48,7 @@ Ordem recomendada. Troque `SEU-DOMINIO` pelo domínio final (ex.: `clubedofocinh
 
 No produto do kit:
 
-1. **Página de obrigado personalizada**: `https://SEU-DOMINIO/obrigado`
+1. **Página de obrigado personalizada**: `https://SEU-DOMINIO/pet-liberado-5h2w`
 2. **Pixel**: **não** cadastre na Kiwify. A compra vai para a Meta por um lugar só: a Utmify (pixel da Utmify com a API de Conversões). Pixel nos dois lugares conta a compra em dobro.
 3. **Order bumps**: o nome de cada bump precisa conter a palavra-chave cadastrada no `/admin → Order bumps`
    (ex.: "Xixi no Lugar Certo em 7 Dias" contém `xixi no lugar certo`). O "+1 pet" precisa conter `pet adicional` ou `+1 pet`.
