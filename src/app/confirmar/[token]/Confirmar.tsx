@@ -80,7 +80,8 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
   // Veio de um link de arquivo que já venceu (/a/...): explica e mostra o botão de gerar de novo.
   const [expirado, setExpirado] = useState(false);
   useEffect(() => setExpirado(new URLSearchParams(window.location.search).has('expirado')), []);
-  const [locais, setLocais] = useState<Record<string, { label: string; kind: string; url: string }[]>>({});
+  // Cópia gerada no aparelho: só se o envio do kit gerado de novo falhar (download de blob falha em vários Androids).
+  const [locais, setLocais] = useState<Record<string, Local[]>>({});
   // Foto de lead antigo pode ter sido apagada na limpeza do armazenamento: pede de novo antes de gerar.
   const semFoto = drafts.some((d) => !d.data.photo);
   const [phase, setPhase] = useState<{ step: string; pct: number } | null>(null);
@@ -157,9 +158,6 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
         }
         setPhase({ step: 'Mandando tudo pro seu e-mail…', pct: 97 });
         await call({ action: 'finish', petId: pet.id, files: files.map((f) => ({ name: f.label, path: urls[f.name].path, kind: f.kind })) });
-        // A tela final baixa do próprio aparelho: os PDFs e o ZIP saem do servidor em 24 horas.
-        const kitLocal = files.filter((f) => KIT_KINDS.has(f.kind)).map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) }));
-        setLocais((c) => ({ ...c, [pet.id]: kitLocal }));
       }
       track('KitGerado', { pets: total }, { pixel: false });
       setPhase(null);
@@ -173,7 +171,8 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
 
   /**
    * Kit arquivado (a limpeza apaga o PDF e o ZIP do Storage depois de 24 horas): gera de novo no aparelho,
-   * com os mesmos dados, foto e semente, e oferece para baixar. Não envia nada para o servidor.
+   * com os mesmos dados, foto e semente, e envia de novo para o Storage (mais 24 horas). Os botões baixam por
+   * link normal, que funciona em qualquer celular. Se o envio falhar, baixa a cópia do aparelho.
    */
   async function regenerar(pet: PetView) {
     setFailed('');
@@ -181,8 +180,30 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
       setPhase({ step: `Gerando o kit ${doPet(pet.data)} de novo…`, pct: 3 });
       const phone = pet.data.tutors?.find((t) => t.phone)?.phone || order?.customer?.phone || '';
       const ctx = buildDocContext({ pet: pet.data, settings, seed: pet.id, slug: pet.slug, phone });
-      const files = await buildPackage(ctx, (n, t) => setPhase({ step: `Gerando o kit ${doPet(pet.data)} de novo…`, pct: 5 + Math.round((n / t) * 92) }));
-      setLocais((c) => ({ ...c, [pet.id]: files.filter((f) => KIT_KINDS.has(f.kind)).map((f) => ({ label: f.label, kind: f.kind, url: URL.createObjectURL(f.blob) })) }));
+      const all = await buildPackage(ctx, (n, t) => setPhase({ step: `Gerando o kit ${doPet(pet.data)} de novo…`, pct: 5 + Math.round((n / t) * 75) }));
+      const files = all.filter((f) => KIT_KINDS.has(f.kind));
+      try {
+        setPhase({ step: 'Preparando os downloads…', pct: 82 });
+        const { urls } = (await call({ action: 'regen-upload-urls', petId: pet.id, files: files.map((f) => f.name) })) as { urls: Record<string, { signedUrl: string; path: string }> };
+        let sent = 0;
+        for (const f of files) {
+          const u = urls[f.name];
+          if (!u) throw new Error(`sem link de envio para ${f.name}`);
+          const r = await fetch(u.signedUrl, { method: 'PUT', headers: { 'content-type': f.type, 'x-upsert': 'true' }, body: f.blob });
+          if (!r.ok) throw new Error(`upload ${f.name} ${r.status}`);
+          setPhase({ step: 'Preparando os downloads…', pct: 82 + Math.round((++sent / files.length) * 15) });
+        }
+        await call({ action: 'regen-finish', petId: pet.id, files: files.map((f) => ({ name: f.label, path: urls[f.name].path, kind: f.kind })) });
+        setLocais((c) => {
+          const n = { ...c };
+          delete n[pet.id];
+          return n;
+        });
+        await load();
+      } catch (e) {
+        console.error('regen upload', e);
+        setLocais((c) => ({ ...c, [pet.id]: files.map((f) => ({ label: f.label, kind: f.kind, blob: f.blob })) }));
+      }
       track('KitRegerado', {}, { pixel: false });
       setPhase(null);
     } catch (e) {
@@ -383,6 +404,26 @@ function Shell({ children }: { children: React.ReactNode }) {
 const PERSONAL_KINDS = new Set(['natal-arte', 'natal-pdf', 'natal-zip', 'figurinha', 'figurinhas-zip']);
 /** Arquivos principais do kit (ficam 24 horas no servidor; depois, o cliente gera de novo no aparelho). */
 const KIT_KINDS = new Set(['kit-pdf', 'bonus-pdf', 'zip']);
+type Local = { label: string; kind: string; blob: Blob };
+
+/**
+ * Link de download do Storage: `?download=` faz o Supabase responder como anexo, com o nome certo.
+ * No Android o Chrome entrega para o gerenciador de downloads (vai para Downloads), sem abrir aba nova.
+ */
+const comDownload = (url: string, name: string) => (url.includes('/storage/v1/object/public/') ? `${url}${url.includes('?') ? '&' : '?'}download=${encodeURIComponent(name)}` : url);
+const doStorage = (url: string) => url.includes('/storage/v1/object/public/');
+
+/** Baixa a cópia gerada no aparelho, criando o link na hora do toque (link de blob antigo falha em alguns Androids). */
+function baixarLocal(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
 function Done({
   pets,
@@ -398,7 +439,7 @@ function Done({
   bonusLinks: { label: string; url: string }[];
   extras: { id: string; name: string; kind: ExtraKind }[];
   onGenerate: (pet: PetView, kinds: ExtraKind[], photos?: string[]) => void;
-  locais: Record<string, { label: string; kind: string; url: string }[]>;
+  locais: Record<string, Local[]>;
   onRegenerar: (pet: PetView) => void;
 }) {
   const icon: Record<string, LucideIcon> = { 'kit-pdf': FileText, 'bonus-pdf': FileText, zip: ImagePlus, ficha: QrCode };
@@ -434,19 +475,24 @@ function Done({
             {(locais[p.id] ?? []).map((f) => {
               const I = icon[f.kind] ?? Download;
               return (
-                <a key={f.url} href={f.url} download={f.label} className="flex items-center gap-3 rounded-2xl bg-areia/60 p-3 font-bold active:bg-areia">
+                <button type="button" key={f.kind} onClick={() => baixarLocal(f.blob, f.label)} className="flex w-full items-center gap-3 rounded-2xl bg-areia/60 p-3 text-left font-bold active:bg-areia">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-roxo">
                     <I size={20} />
                   </span>
                   <span className="flex-1">{label[f.kind] ?? f.label}</span>
                   <Download size={18} className="text-cacau/50" />
-                </a>
+                </button>
               );
             })}
             {p.files.filter((f) => !PERSONAL_KINDS.has(f.kind) && !(locais[p.id] && KIT_KINDS.has(f.kind))).map((f) => {
               const I = icon[f.kind] ?? Download;
               return (
-                <a key={f.url} href={f.url} target="_blank" rel="noreferrer" download className="flex items-center gap-3 rounded-2xl bg-areia/60 p-3 font-bold active:bg-areia">
+                <a
+                  key={f.url}
+                  href={comDownload(f.url, f.name)}
+                  {...(doStorage(f.url) ? {} : { target: '_blank', rel: 'noreferrer' })}
+                  className="flex items-center gap-3 rounded-2xl bg-areia/60 p-3 font-bold active:bg-areia"
+                >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-roxo">
                     <I size={20} />
                   </span>

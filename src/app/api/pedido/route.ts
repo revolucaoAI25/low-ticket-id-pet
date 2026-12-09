@@ -123,6 +123,38 @@ export async function POST(req: Request) {
     return json({ ok: true, files, emailed });
   }
 
+  // 3b) Kit vencido (a limpeza tirou do Storage) gerado de novo no aparelho: volta para o Storage por mais 24 horas,
+  // para o cliente baixar por link normal (download de blob falha no Chrome do Android e nos navegadores do Instagram/Facebook).
+  // Não manda e-mail e não muda mais nada do pet.
+  if (body.action === 'regen-upload-urls' || body.action === 'regen-finish') {
+    const { data: row } = await sb.from('pets').select('*').eq('id', body.petId).eq('customer_id', cust.id).maybeSingle();
+    if (!row) return json({ error: 'pet_not_found' }, 404);
+    const pet = row as PetRow;
+    if (!pet.submitted_at) return json({ error: 'not_submitted' }, 409);
+    const REGEN = new Set(['kit.pdf', 'bonus.pdf', 'imagens.zip']);
+    if (body.action === 'regen-upload-urls') {
+      const names: string[] = Array.isArray(body.files) ? body.files.slice(0, 10) : [];
+      const out: Record<string, { signedUrl: string; path: string }> = {};
+      for (const n of names) {
+        const safe = String(n).replace(/[^a-zA-Z0-9._-]/g, '');
+        if (!REGEN.has(safe)) return json({ error: 'file' }, 400);
+        const path = `${pet.id}/${safe}`;
+        const { data, error } = await sb.storage.from(BUCKET_KITS).createSignedUploadUrl(path, { upsert: true });
+        if (error || !data) return json({ error: error?.message ?? 'storage' }, 500);
+        out[safe] = { signedUrl: data.signedUrl, path };
+      }
+      return json({ urls: out });
+    }
+    const incoming: { name: string; path: string; kind: KitFile['kind'] }[] = Array.isArray(body.files) ? body.files : [];
+    const fresh: KitFile[] = incoming
+      .filter((f) => typeof f.path === 'string' && f.path.startsWith(`${pet.id}/`) && REGEN.has(f.path.slice(pet.id.length + 1)))
+      .map((f) => ({ name: String(f.name).slice(0, 80), kind: f.kind, url: sb.storage.from(BUCKET_KITS).getPublicUrl(f.path).data.publicUrl, at: new Date().toISOString() }));
+    const kinds = new Set(fresh.map((f) => f.kind));
+    const files = [...(pet.files ?? []).filter((f) => !kinds.has(f.kind as KitFile['kind'])), ...fresh];
+    await sb.from('pets').update({ files }).eq('id', pet.id);
+    return json({ ok: true, files });
+  }
+
   // 4) Order bumps personalizados de um pet que já recebeu o kit (bump aprovado depois, ou gerar de novo).
   if (body.action === 'extra-upload-urls' || body.action === 'extra-finish' || body.action === 'extra-photos') {
     const owned = new Set(personalBumps(cust.bumps, await getSettings()).map((b) => (b.kind === 'natal' ? 'natal' : 'figurinha')));
