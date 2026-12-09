@@ -547,6 +547,17 @@ async function shareFile(url: string, name: string) {
 
 /** Baixa o arquivo para o aparelho (no Android vai para Downloads e aparece na galeria). */
 async function saveFile(url: string, name: string) {
+  // Arquivo do Storage: link direto com ?download= (o Android entrega ao gerenciador de downloads).
+  // Baixar via blob depois de um fetch falha em vários Androids e nos navegadores do Instagram/Facebook.
+  if (doStorage(url)) {
+    const ext = url.split('?')[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? '';
+    const a = document.createElement('a');
+    a.href = comDownload(url, `${name.replace(/\.[a-z0-9]+$/i, '')}${ext ? `.${ext}` : ''}`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
   try {
     const blob = await (await fetch(url)).blob();
     const ext = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';

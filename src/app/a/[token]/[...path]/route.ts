@@ -19,7 +19,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const url = `${base}/storage/v1/object/public/${BUCKET_KITS}/${caminho}`;
   try {
     const r = await fetch(url, { method: 'HEAD', cache: 'no-store' });
-    if (r.ok) return Response.redirect(url, 302);
+    // PDF e ZIP vão como download (no Android caem em Downloads em vez de abrir uma aba); imagens abrem para ver.
+    const nome = caminho.split('/').pop() ?? '';
+    if (r.ok) return Response.redirect(/\.(pdf|zip)$/i.test(nome) ? `${url}?download=${encodeURIComponent(nome)}` : url, 302);
   } catch {
     /* sem resposta do Storage: manda para a página, que sempre funciona */
   }
