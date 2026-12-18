@@ -30,7 +30,7 @@ export function Price({ anchor, price, note }: { anchor: number; price: number; 
 
 export function Decline({ href, children, onClick }: { href: string; children: ReactNode; onClick?: () => void }) {
   return (
-    <a href={href} onClick={onClick} className="mt-5 block text-center text-[15px] font-bold text-cacau/55 underline underline-offset-4">
+    <a href={href} onClick={onClick} className="mt-4 block w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 text-center text-[16px] font-bold text-cacau/70">
       {children}
     </a>
   );
@@ -38,7 +38,7 @@ export function Decline({ href, children, onClick }: { href: string; children: R
 
 /** Faixa de etapas no topo: deixa claro que o kit já está garantido. */
 export function Steps({ at }: { at: 1 | 2 | 3 }) {
-  const items = ['Compra aprovada', 'Aviso importante', 'Receber o kit'];
+  const items = ['Kit pronto', 'Aviso importante', 'Baixar o kit'];
   return (
     <ol className="flex w-full items-center justify-between gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-cacau/45">
       {items.map((t, i) => (

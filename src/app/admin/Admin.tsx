@@ -610,7 +610,7 @@ function Webhooks() {
     load();
   }, [load]);
   return (
-    <Card title="Webhooks recebidos" hint="Os últimos avisos que a Kiwify mandou para o site. Depois de clicar em 'Testar' na Kiwify, clique em Atualizar. 'Recusado: token' = o token desse webhook não está no KIWIFY_WEBHOOK_TOKEN da Vercel (ou faltou o Redeploy).">
+    <Card title="Webhooks recebidos" hint="Os últimos avisos que a Kiwify mandou para o site. Depois de clicar em 'Testar' na Kiwify, clique em Atualizar. 'Recusado: token' = o token desse webhook não está no KIWIFY_WEBHOOK_TOKEN nem no KIWIFY_UPSELL_WEBHOOK_TOKEN da Vercel (ou faltou o Redeploy).">
       <button type="button" className="btn-primary !min-h-[44px] !px-4 !text-base" onClick={load}>
         Atualizar
       </button>

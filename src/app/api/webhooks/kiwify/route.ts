@@ -23,7 +23,8 @@ const pickStr = (o: Obj, ...keys: string[]): string => {
 
 function validSignature(raw: string, sig: string | null): boolean {
   // Um token por webhook da Kiwify: vários separados por vírgula, espaço ou quebra de linha.
-  const secrets = (process.env.KIWIFY_WEBHOOK_TOKEN ?? '').split(/[\s,;]+/).filter(Boolean);
+  // Tokens dos webhooks do kit + os dos produtos de upsell (variável separada para não mexer na antiga).
+  const secrets = `${process.env.KIWIFY_WEBHOOK_TOKEN ?? ''},${process.env.KIWIFY_UPSELL_WEBHOOK_TOKEN ?? ''}`.split(/[\s,;]+/).filter(Boolean);
   if (!secrets.length) return true; // sem token configurado, aceita (configure em produção)
   if (!sig) return false;
   return secrets.some((secret) => {

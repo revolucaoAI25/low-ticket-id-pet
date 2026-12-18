@@ -72,13 +72,27 @@ export function Aviso() {
         <Steps at={2} />
       </div>
 
-      <div className="mt-5 w-full rounded-2xl bg-[#d8342c] px-4 py-3 text-center text-white">
-        <p className="text-[13px] font-extrabold uppercase tracking-[0.16em] opacity-90">Atenção · antes de liberar o kit</p>
+      <div className="mt-5 flex w-full items-center gap-3 rounded-2xl border-2 border-verde/40 bg-verde/10 px-4 py-3">
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-verde text-white">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+            <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <div>
+          <p className="font-display text-[18px] font-semibold leading-tight text-verde">Pagamento aprovado! O kit {doPet(s.pet)} está pronto.</p>
+          <p className="mt-0.5 text-[14px] font-semibold leading-snug text-cacau/75">
+            Ele já foi gerado e está guardado para você. Logo depois deste aviso você baixa tudo.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 w-full rounded-2xl bg-[#d8342c] px-4 py-3 text-center text-white">
+        <p className="text-[13px] font-extrabold uppercase tracking-[0.16em] opacity-90">Antes de baixar · aviso importante para você</p>
         <h1 className="mt-1 font-display text-[22px] font-semibold leading-tight">
-          Um aviso importante sobre a alimentação {doPet(s.pet)}
+          O que você precisa saber sobre a alimentação {doPet(s.pet)}
         </h1>
       </div>
-      <p className="mt-3 text-center text-[15px] font-semibold text-cacau/70">Sua compra já está garantida. Assista até o final: leva menos de 3 minutos.</p>
+      <p className="mt-3 text-center text-[15px] font-semibold text-cacau/70">Assista com o som ligado. Leva só alguns minutos.</p>
 
       <div className="relative mt-4 w-full overflow-hidden rounded-2xl bg-black shadow-card" style={{ aspectRatio: '4 / 5' }}>
         <video
@@ -92,7 +106,8 @@ export function Aviso() {
           preload="auto"
           onTimeUpdate={(e) => {
             const v = e.currentTarget;
-            if (v.duration) setProgress(v.currentTime / v.duration);
+            // Barra "rápida": anda depressa no começo e desacelera depois.
+            if (v.duration) setProgress(1 - Math.pow(1 - v.currentTime / v.duration, 2.4));
             if (!v.muted && v.currentTime >= UPSELL.video.offerAt) reveal();
           }}
           onEnded={reveal}
@@ -118,9 +133,9 @@ export function Aviso() {
         <a
           href={UPSELL.paths.especial}
           onClick={() => track('UpsellPulou', {}, { pixel: false })}
-          className="mt-4 self-end text-[13px] font-bold text-cacau/45 underline underline-offset-4"
+          className="mt-4 rounded-full border-2 border-linha bg-white px-6 py-2.5 text-[15px] font-bold text-cacau/70"
         >
-          Pular aviso
+          Pular o aviso →
         </a>
       )}
 
