@@ -145,6 +145,10 @@ export const defaultSettings: SiteSettings = {
     // Personalizados (com a foto do pet). Palavras específicas: "natal" sozinho poderia bater com a cidade de Natal no endereço do cliente.
     { id: 'kit-natal', name: 'Kit Natal e Ano Novo do Seu Pet', keywords: 'natal e ano novo, kit natal', file: '', kind: 'natal' },
     { id: 'figurinhas', name: 'Figurinhas Personalizadas do Seu Pet', keywords: 'figurinha', file: '', kind: 'figurinhas' },
+    // Upsells do funil pós-compra novo (src/config/upsell.ts). O downsell de R$ 17 é o mesmo Plano: o nome do produto
+    // na Kiwify precisa conter "Longevidade" para cair aqui. O arquivo entra quando o material ficar pronto.
+    { id: 'plano-longevidade', name: 'Plano Alimentar Longevidade', keywords: 'longevidade', file: '' },
+    { id: 'economia-pet', name: 'Calculadora Economia Pet', keywords: 'economia pet', file: '' },
   ],
 };
 
