@@ -2,7 +2,7 @@ import { after } from 'next/server';
 import { doPet, type PetData } from '@/lib/pet';
 import { arquivarKits } from '@/lib/server/limpeza';
 import { sendExtrasEmail, sendKitEmail, type KitFile } from '@/lib/server/email';
-import { bumpFiles, personalBumps } from '@/lib/server/bumps';
+import { bumpFiles, pageBumps, personalBumps } from '@/lib/server/bumps';
 import { fixedBonusLinks } from '@/lib/server/notify';
 import { getSettings } from '@/lib/server/settings';
 import { createPet, petOut, sanitizePet, saveExtraPhotos, savePhoto, type PetRow } from '@/lib/server/pets';
@@ -40,6 +40,8 @@ export async function GET(req: Request) {
   return json({
     // Order bumps personalizados comprados (gerados no navegador com a foto do pet).
     extras: personalBumps(cust.bumps, settings),
+    // Produtos online personalizados comprados (Plano Alimentar, Calculadora).
+    produtos: pageBumps(cust.bumps, settings, cust.access_token),
     paid: true,
     customer: { email: cust.email, phone: cust.phone, name: cust.name },
     petsAllowed: 1 + (cust.extra_pet_slots ?? 0),

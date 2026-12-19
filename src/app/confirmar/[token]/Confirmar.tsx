@@ -63,6 +63,8 @@ interface Order {
   bonusLinks?: { label: string; url: string }[];
   /** Order bumps personalizados comprados (Kit Natal, Figurinhas). */
   extras?: { id: string; name: string; kind: ExtraKind }[];
+  /** Produtos online personalizados comprados (Plano Alimentar, Calculadora). */
+  produtos?: { id: string; label: string; url: string }[];
 }
 interface Draft {
   id?: string;
@@ -296,6 +298,7 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
 
   return (
     <Shell>
+      {!!order.produtos?.length && <Produtos itens={order.produtos} />}
       {done.length > 0 && expirado && (
         <p className="mt-5 rounded-2xl bg-mel/25 p-4 text-center text-[15px] font-bold leading-snug text-cacau">
           Esse link de download já expirou, mas está tudo salvo aqui. Toque em &quot;Baixar meu kit de novo&quot; ou em &quot;Gerar agora&quot;: sai igualzinho, em segundos.
@@ -385,6 +388,24 @@ export function Confirmar({ token, settings }: { token: string; settings: SiteSe
         Produto digital personalizado de uso pessoal. Não tem validade oficial e não substitui documentos emitidos por médico-veterinário ou órgãos públicos.
       </footer>
     </Shell>
+  );
+}
+
+/** Atalho para os produtos online comprados no pós-compra (abrem em outra página, com o link que também foi por e-mail). */
+function Produtos({ itens }: { itens: { id: string; label: string; url: string }[] }) {
+  return (
+    <section className="mt-5 rounded-2xl border-2 border-roxo/15 bg-white p-4">
+      <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-roxo">Também no seu pedido</p>
+      <div className="mt-2 grid gap-2">
+        {itens.map((p) => (
+          <a key={p.id} href={p.url} target="_blank" rel="noopener" className="flex items-center justify-between gap-3 rounded-xl bg-areia/60 px-4 py-3 font-bold text-cacau">
+            <span>{p.label}</span>
+            <span className="flex-none text-roxo">Abrir →</span>
+          </a>
+        ))}
+      </div>
+      <p className="mt-2 text-[13px] font-semibold text-cacau/55">Os links também foram para o seu e-mail. Primeiro confira os dados abaixo para receber o kit.</p>
+    </section>
   );
 }
 

@@ -51,6 +51,8 @@ export interface PetExtras {
   favoriteColor?: string;
   /** Fotos extras (URLs ou dataURLs), usadas nos bônus. */
   photos?: string[];
+  /** Perfil confirmado no Plano Alimentar / Calculadora (peso, idade, atividade, ração...). */
+  nutri?: Record<string, unknown>;
 }
 
 export interface PetData {

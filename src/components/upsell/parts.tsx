@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { formatBRL } from '@/components/ui';
+import { doPet, type PetData } from '@/lib/pet';
 
 export function Check({ children }: { children: ReactNode }) {
   return (
@@ -28,11 +29,40 @@ export function Price({ anchor, price, note }: { anchor: number; price: number; 
   );
 }
 
+/** Vai para outra página do funil mantendo os parâmetros que a Kiwify colocou na URL (o botão de 1 clique precisa deles). */
+export function irPara(path: string) {
+  window.location.href = `${path}${window.location.search}`;
+}
+
 export function Decline({ href, children, onClick }: { href: string; children: ReactNode; onClick?: () => void }) {
   return (
-    <a href={href} onClick={onClick} className="mt-4 block w-full rounded-2xl border-2 border-linha bg-white px-4 py-3.5 text-center text-[16px] font-bold text-cacau/70">
+    <button
+      type="button"
+      onClick={() => {
+        onClick?.();
+        irPara(href);
+      }}
+      className="mx-auto mt-5 block px-3 py-2 text-center text-[15px] font-bold text-cacau/60 underline underline-offset-4"
+    >
       {children}
-    </a>
+    </button>
+  );
+}
+
+/** Faixa verde de segurança: o kit já está pago e pronto (tira o medo de golpe no pós-compra). */
+export function KitLiberado({ pet, children, className = '' }: { pet: PetData; children?: ReactNode; className?: string }) {
+  return (
+    <div className={`flex w-full items-center gap-3 rounded-2xl border-2 border-verde/35 bg-verde/10 px-4 py-3 ${className}`}>
+      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-verde text-white">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+          <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <div>
+        <p className="font-display text-[18px] font-semibold leading-tight text-verde">Seu kit está liberado!</p>
+        {children ? <p className="mt-0.5 text-[14px] font-semibold leading-snug text-cacau/75">{children}</p> : <p className="mt-0.5 text-[14px] font-semibold leading-snug text-cacau/75">O kit {doPet(pet)} está pago, pronto e esperando por você.</p>}
+      </div>
+    </div>
   );
 }
 

@@ -8,8 +8,8 @@
  *                  ├─ comprou → economia → obrigado atual
  *                  └─ recusou → obrigado atual
  *
- * `html`: cole aqui o código do botão de upsell de 1 clique que a Kiwify gera para cada oferta
- * (script + botão). Enquanto estiver vazio, a página mostra um aviso no lugar do botão.
+ * `html`: código do botão de upsell de 1 clique gerado na Kiwify (no produto do kit). As URLs de
+ * "aceitar" e "recusar" ficam no próprio código; os textos dos botões são trocados na página.
  */
 export const UPSELL = {
   paths: {
@@ -20,7 +20,22 @@ export const UPSELL = {
     fim: '/pet-liberado-5h2w',
   },
   video: { src: '/video/vsl-plano-longevidade.mp4', poster: '/video/vsl-plano-longevidade.jpg', offerAt: 143 },
-  plano: { name: 'Plano Alimentar Longevidade', price: 47, anchor: 97, html: '' },
-  especial: { name: 'Plano Alimentar Longevidade (condição especial)', price: 17, anchor: 97, html: '' },
-  economia: { name: 'Calculadora Economia Pet', price: 27, anchor: 67, html: '' },
+  plano: {
+    name: 'Plano Alimentar Longevidade',
+    price: 47,
+    anchor: 97,
+    html: `<div id="kiwify-upsell-eaZDubR" data-upsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-economia-6t2p" data-downsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-oferta-especial-3k7d" style="--kiwify-upsell-accept-bg:#2F9E5B;--kiwify-upsell-accept-color:#FFFFFF"><button id="kiwify-upsell-trigger-eaZDubR">Sim, eu aceito essa oferta especial!</button><div id="kiwify-upsell-cancel-trigger-eaZDubR">Não, eu gostaria de recusar essa oferta</div></div><script src="https://snippets.kiwify.com/upsell-v2/upsell.min.js"></script>`,
+  },
+  especial: {
+    name: 'Plano Alimentar Longevidade (condição especial)',
+    price: 17,
+    anchor: 97,
+    html: `<div id="kiwify-upsell-1lei8D5" data-upsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-economia-6t2p" data-downsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-liberado-5h2w" style="--kiwify-upsell-accept-bg:#2F9E5B;--kiwify-upsell-accept-color:#FFFFFF"><button id="kiwify-upsell-trigger-1lei8D5">Sim, eu aceito essa oferta especial!</button><div id="kiwify-upsell-cancel-trigger-1lei8D5">Não, eu gostaria de recusar essa oferta</div></div><script src="https://snippets.kiwify.com/upsell-v2/upsell.min.js"></script>`,
+  },
+  economia: {
+    name: 'Calculadora Economia Pet',
+    price: 27,
+    anchor: 67,
+    html: `<div id="kiwify-upsell-2tV6RHX" data-upsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-liberado-5h2w" data-downsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-liberado-5h2w" style="--kiwify-upsell-accept-bg:#2F9E5B;--kiwify-upsell-accept-color:#FFFFFF"><button id="kiwify-upsell-trigger-2tV6RHX">Sim, eu aceito essa oferta especial!</button><div id="kiwify-upsell-cancel-trigger-2tV6RHX">Não, eu gostaria de recusar essa oferta</div></div><script src="https://snippets.kiwify.com/upsell-v2/upsell.min.js"></script>`,
+  },
 } as const;

@@ -253,6 +253,10 @@ export function Admin() {
                   <p className="text-sm font-semibold text-cacau/70">
                     Personalizado com a foto do pet: {b.kind === 'natal' ? '7 artes de Natal e Ano Novo + PDF para imprimir' : '34 figurinhas para WhatsApp (dia a dia, memes e fim de ano)'}. É gerado na área do cliente, junto com o kit (ou depois, se este bump for aprovado depois). Não precisa de PDF.
                   </p>
+                ) : b.kind === 'pagina' ? (
+                  <p className="text-sm font-semibold text-cacau/70">
+                    Produto online personalizado para o pet (página {b.page}/…). O link vai por e-mail assim que o pagamento é aprovado e aparece na página de confirmação. Não precisa de PDF.
+                  </p>
                 ) : (
                   <Upload pdf label="PDF do bump" value={b.file} folder="bumps" onChange={(v) => set({ bumps: s.bumps.map((x, j) => (j === i ? { ...x, file: v } : x)) })} />
                 )}

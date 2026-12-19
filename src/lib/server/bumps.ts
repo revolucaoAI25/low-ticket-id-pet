@@ -34,3 +34,9 @@ export function bumpFiles(ids: string[] | null | undefined, settings: SiteSettin
   const set = new Set(ids ?? []);
   return settings.bumps.filter((b) => set.has(b.id) && b.file && (b.kind ?? 'pdf') === 'pdf').map((b) => ({ label: b.name, url: absUrl(b.file) }));
 }
+
+/** Produtos online personalizados (Plano Alimentar, Calculadora): link próprio com o token do cliente. */
+export function pageBumps(ids: string[] | null | undefined, settings: SiteSettings, token: string): { id: string; label: string; url: string }[] {
+  const set = new Set(ids ?? []);
+  return settings.bumps.filter((b) => set.has(b.id) && b.kind === 'pagina' && b.page).map((b) => ({ id: b.id, label: b.name, url: `${siteUrl()}${b.page}/${token}` }));
+}

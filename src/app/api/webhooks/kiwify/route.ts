@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { doPet } from '@/lib/pet';
-import { bumpFiles, bumpsInPayload, personalBumps, productIsBump } from '@/lib/server/bumps';
-import { sendBumpEmail, sendConfirmEmail, sendExtraPetEmail, sendPersonalBumpEmail } from '@/lib/server/email';
+import { bumpFiles, bumpsInPayload, pageBumps, personalBumps, productIsBump } from '@/lib/server/bumps';
+import { sendBumpEmail, sendConfirmEmail, sendExtraPetEmail, sendPageProductEmail, sendPersonalBumpEmail } from '@/lib/server/email';
 import { kiwifyValue } from '@/lib/server/meta-capi';
 import { sendUtmifyOrder } from '@/lib/server/utmify';
 import { getSettingsFresh } from '@/lib/server/settings';
@@ -266,6 +266,8 @@ export async function POST(req: Request) {
     else if (extraPets && kitIsPaid) await sendExtraPetEmail(email, cust.access_token);
     // 3) Cada order bump de conteúdo: um e-mail próprio com o PDF, na hora em que for aprovado.
     for (const f of bumpFiles(newBumps, settings)) await sendBumpEmail(email, f);
+    // 3b) Produtos online personalizados (Plano Alimentar, Calculadora): link de acesso que não expira.
+    for (const pg of pageBumps(newBumps, settings, cust.access_token)) await sendPageProductEmail(email, pg, doNome);
     // 4) Bump personalizado (Kit Natal, Figurinhas) aprovado quando o kit já foi gerado: chama para gerar na área.
     //    Se o kit ainda não foi gerado, ele sai junto com o kit, sem precisar de nada.
     if (cust.pets?.some((p) => p.submitted_at)) for (const b of personalBumps(newBumps, settings)) await sendPersonalBumpEmail(email, cust.access_token, b.name, doNome);

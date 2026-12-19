@@ -148,6 +148,21 @@ export async function sendPersonalBumpEmail(to: string, token: string, bumpName:
   return send(to, title, layout(title, body));
 }
 
+/** Produto online personalizado (Plano Alimentar, Calculadora): e-mail com o link de acesso, que não expira. */
+export async function sendPageProductEmail(to: string, product: { id: string; label: string; url: string }, doNome?: string): Promise<boolean> {
+  const quem = doNome && doNome !== 'do seu pet' ? doNome : 'do seu pet';
+  const plano = product.id === 'plano-longevidade';
+  const title = plano ? `O Plano Alimentar ${quem} está pronto 🐾` : `Sua Calculadora Economia Pet está liberada 🐾`;
+  const texto = plano
+    ? `Pagamento confirmado! O <b>Plano Alimentar Longevidade</b> já está montado com os dados ${quem}: a porção exata de cada dia, os alimentos proibidos, receitas com as quantidades certas e o plano de 30 dias. Confirme o peso no primeiro acesso para deixar tudo sob medida.`
+    : `Pagamento confirmado! A <b>Calculadora Economia Pet</b> já está liberada e usa a porção certa ${quem} para mostrar, em reais, quanto custa cada dia de comida, qual ração e qual tamanho de saco compensam e quando repor.`;
+  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.5;text-align:center">${texto}</td></tr>
+  <tr><td align="center" style="padding-top:24px">${button(product.url, plano ? 'Abrir meu Plano Alimentar' : 'Abrir a Calculadora')}</td></tr>
+  <tr><td style="padding-top:18px;font-size:14px;line-height:1.5;text-align:center;color:#6b5a4f">Guarde este e-mail: o link é seu e não expira. Dá para salvar em PDF dentro da página.</td></tr>
+  <tr><td style="padding-top:20px;font-size:12px;color:#8a7566;text-align:center">Se o botão não abrir, copie este link:<br>${product.url}</td></tr>`;
+  return send(to, title, layout(title, body));
+}
+
 /** Kit gerado: envia os PDFs anexados e os links para as imagens. */
 export async function sendKitEmail(to: string, doNome: string, files: KitFile[], extraLinks: { label: string; url: string }[] = [], access?: string): Promise<boolean> {
   const quem = doNome && doNome !== 'do seu pet' ? doNome : 'do seu pet';

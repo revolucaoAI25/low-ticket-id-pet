@@ -38,7 +38,9 @@ export interface Bump {
    * pdf = material pronto (o PDF acima). natal / figurinhas = personalizado com a foto do pet,
    * gerado na área do cliente junto com o kit (ou depois, se o bump for aprovado depois).
    */
-  kind?: 'pdf' | 'natal' | 'figurinhas';
+  kind?: 'pdf' | 'natal' | 'figurinhas' | 'pagina';
+  /** Só para kind = pagina: produto online personalizado, aberto em `${page}/<token do cliente>`. */
+  page?: string;
 }
 
 export interface SiteSettings {
@@ -147,8 +149,8 @@ export const defaultSettings: SiteSettings = {
     { id: 'figurinhas', name: 'Figurinhas Personalizadas do Seu Pet', keywords: 'figurinha', file: '', kind: 'figurinhas' },
     // Upsells do funil pós-compra novo (src/config/upsell.ts). O downsell de R$ 17 é o mesmo Plano: o nome do produto
     // na Kiwify precisa conter "Longevidade" para cair aqui. O arquivo entra quando o material ficar pronto.
-    { id: 'plano-longevidade', name: 'Plano Alimentar Longevidade', keywords: 'longevidade', file: '' },
-    { id: 'economia-pet', name: 'Calculadora Economia Pet', keywords: 'economia pet', file: '' },
+    { id: 'plano-longevidade', name: 'Plano Alimentar Longevidade', keywords: 'longevidade', file: '', kind: 'pagina', page: '/plano' },
+    { id: 'economia-pet', name: 'Calculadora Economia Pet', keywords: 'economia pet', file: '', kind: 'pagina', page: '/economia' },
   ],
 };
 
@@ -179,7 +181,7 @@ function currentBumps(saved?: Bump[]): Bump[] {
     .filter((b) => !RETIRED_BUMPS.has(b.id))
     .map((b) => {
       const def = defaultSettings.bumps.find((d) => d.id === b.id);
-      return { ...b, file: b.file || def?.file || '', kind: b.kind ?? def?.kind ?? 'pdf' };
+      return { ...b, file: b.file || def?.file || '', kind: def?.kind === 'pagina' ? 'pagina' : (b.kind ?? def?.kind ?? 'pdf'), page: def?.page ?? b.page };
     });
   // Garante os bumps atuais (mantém nome/arquivo se já foram editados no painel).
   const ids = new Set(kept.map((b) => b.id));
