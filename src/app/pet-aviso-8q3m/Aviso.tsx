@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Logo } from '@/components/ui';
 import { KiwifyEmbed } from '@/components/upsell/KiwifyEmbed';
-import { Check, Decline, KitLiberado, Price, Steps, irPara } from '@/components/upsell/parts';
+import { Check, Decline, KitLiberado, Price, Steps } from '@/components/upsell/parts';
 import { UPSELL } from '@/config/upsell';
 import { doPet, g, oPet } from '@/lib/pet';
 import { useHydrated, useQuiz } from '@/lib/quiz-store';
@@ -161,19 +161,6 @@ export function Aviso() {
           <div className="h-full bg-mel transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
         </div>
       </div>
-
-      {!offer && (
-        <button
-          type="button"
-          onClick={() => {
-            track('UpsellPulou', {}, { pixel: false });
-            irPara(UPSELL.paths.especial);
-          }}
-          className="mt-5 px-3 py-2 text-[15px] font-bold text-cacau/60 underline underline-offset-4"
-        >
-          Pular o aviso e continuar
-        </button>
-      )}
 
       {offer && (
         <div ref={offerRef} className="anim-fade-up card mt-6 w-full overflow-hidden">
