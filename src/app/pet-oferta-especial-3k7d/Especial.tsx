@@ -10,7 +10,7 @@ import { doPet, g, oPet } from '@/lib/pet';
 import { useHydrated, useQuiz } from '@/lib/quiz-store';
 import { track } from '@/lib/tracking';
 
-/** Downsell: o MESMO Plano, por R$ 17, como condição de boas-vindas de uma vez só. */
+/** Downsell: o MESMO Plano, por R$ 9,90, como condição de boas-vindas de uma vez só. */
 export function Especial() {
   const hydrated = useHydrated();
   const s = useQuiz();
@@ -64,8 +64,8 @@ export function Especial() {
           <div className="mt-5">
             <KiwifyEmbed
               html={UPSELL.especial.html}
-              label="Plano R$ 17"
-              accept="Sim! Quero o plano completo por R$ 17"
+              label="Plano R$ 9,90"
+              accept="Sim! Quero o plano completo por R$ 9,90"
               decline="Não, obrigado. Ir para o meu kit."
               onAccept={() => track('UpsellAceitou', { oferta: 'especial' }, { pixel: false })}
               onDecline={() => track('UpsellEspecialRecusou', {}, { pixel: false })}

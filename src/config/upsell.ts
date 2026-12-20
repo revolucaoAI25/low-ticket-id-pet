@@ -2,9 +2,9 @@
  * Funil pós-compra NOVO (upsell). A página de obrigado atual (/pet-liberado-5h2w) não muda:
  * este funil só passa a valer quando a Kiwify apontar o "obrigado" do kit para `paths.aviso`.
  *
- * Kit pago → aviso (VSL + Plano R$ 47)
+ * Kit pago → aviso (VSL + Plano R$ 17)
  *   ├─ comprou  → economia (Calculadora R$ 27) → obrigado atual (confirmar dados e receber o kit)
- *   └─ recusou  → especial (mesmo Plano por R$ 17)
+ *   └─ recusou  → especial (mesmo Plano por R$ 9,90)
  *                  ├─ comprou → economia → obrigado atual
  *                  └─ recusou → obrigado atual
  *
@@ -19,16 +19,16 @@ export const UPSELL = {
     /** Página de obrigado atual: confere o pagamento e leva para confirmar os dados. */
     fim: '/pet-liberado-5h2w',
   },
-  video: { src: '/video/vsl-plano-longevidade.mp4', poster: '/video/vsl-plano-longevidade.jpg', offerAt: 143 },
+  video: { src: '/video/vsl-plano-longevidade.mp4?v=17', poster: '/video/vsl-plano-longevidade.jpg', offerAt: 143 },
   plano: {
     name: 'Plano Alimentar Longevidade',
-    price: 47,
+    price: 17,
     anchor: 97,
     html: `<div id="kiwify-upsell-eaZDubR" data-upsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-liberado-5h2w" data-downsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-oferta-especial-3k7d" style="--kiwify-upsell-accept-bg:#2F9E5B;--kiwify-upsell-accept-color:#FFFFFF"><button id="kiwify-upsell-trigger-eaZDubR">Sim, eu aceito essa oferta especial!</button><div id="kiwify-upsell-cancel-trigger-eaZDubR">Não, eu gostaria de recusar essa oferta</div></div><script src="https://snippets.kiwify.com/upsell-v2/upsell.min.js"></script>`,
   },
   especial: {
     name: 'Plano Alimentar Longevidade (condição especial)',
-    price: 17,
+    price: 9.9,
     anchor: 97,
     html: `<div id="kiwify-upsell-1lei8D5" data-upsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-liberado-5h2w" data-downsell-url="https://kit-id-pet-clube-do-focinho.vercel.app/pet-liberado-5h2w" style="--kiwify-upsell-accept-bg:#2F9E5B;--kiwify-upsell-accept-color:#FFFFFF"><button id="kiwify-upsell-trigger-1lei8D5">Sim, eu aceito essa oferta especial!</button><div id="kiwify-upsell-cancel-trigger-1lei8D5">Não, eu gostaria de recusar essa oferta</div></div><script src="https://snippets.kiwify.com/upsell-v2/upsell.min.js"></script>`,
   },

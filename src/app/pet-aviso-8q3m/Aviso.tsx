@@ -186,7 +186,7 @@ export function Aviso() {
             <div className="mt-5">
               <KiwifyEmbed
                 html={UPSELL.plano.html}
-                label="Plano R$ 47"
+                label="Plano R$ 17"
                 accept={`Sim! Quero o plano ${doPet(s.pet)}`}
                 decline="Não, obrigado. Vou continuar sem o plano."
                 onAccept={() => track('UpsellAceitou', { oferta: 'plano' }, { pixel: false })}
