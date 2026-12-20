@@ -87,6 +87,18 @@ export function Quiz({ settings }: { settings: SiteSettings }) {
   }, [router]);
 
   const next = useCallback(() => go(quizStore.get().step + 1), [go]);
+
+  // Toque em "Montar o kit" antes do JavaScript terminar de carregar (internet lenta):
+  // o script inline do layout guarda o toque e aqui ele é executado assim que a página fica pronta.
+  useEffect(() => {
+    if (!hydrated) return;
+    const w = window as unknown as { __ctaCedo?: number; __quizPronto?: boolean };
+    w.__quizPronto = true;
+    if (w.__ctaCedo && quizStore.get().step === 0) {
+      w.__ctaCedo = 0;
+      next();
+    }
+  }, [hydrated, next]);
   const back = useCallback(() => {
     if (history.state?.quizStep > 0) history.back();
     else go(Math.max(0, quizStore.get().step - 1), { replace: true });
@@ -141,7 +153,7 @@ export function Quiz({ settings }: { settings: SiteSettings }) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col">
         <main className="flex flex-1 flex-col px-4 pb-8">
-          <Opening settings={settings} onStart={() => undefined} />
+          <Opening settings={settings} onStart={() => { (window as unknown as { __ctaCedo?: number }).__ctaCedo = 1; }} />
         </main>
       </div>
     );
@@ -402,7 +414,7 @@ function Opening({ settings, onStart }: { settings: SiteSettings; onStart: () =>
         )}
       </div>
       <div className="mt-5 w-full">
-        <button type="button" onClick={onStart} className="btn-cta shine anim-pulse whitespace-nowrap text-[18px] min-[380px]:text-xl">
+        <button type="button" data-cta="start" onClick={onStart} className="btn-cta shine anim-pulse whitespace-nowrap text-[18px] min-[380px]:text-xl">
           Montar o kit do meu pet <ArrowRight size={22} strokeWidth={2.6} />
         </button>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-sm font-bold text-cacau/65">

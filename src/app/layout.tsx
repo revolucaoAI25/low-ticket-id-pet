@@ -44,6 +44,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ) : null}
       </head>
       <body className="min-h-dvh font-body">
+        {/* Guarda o toque no botão inicial feito antes do JavaScript carregar; o quiz executa quando ficar pronto. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-cta="start"]');if(b&&!window.__quizPronto){window.__ctaCedo=1;b.style.opacity='.75';}},true);`,
+          }}
+        />
         {children}
         <Tracking
           metaPixelId={settings.tracking.metaPixelId}
