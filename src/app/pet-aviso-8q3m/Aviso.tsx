@@ -23,6 +23,7 @@ export function Aviso() {
   const [progress, setProgress] = useState(0);
   const [offer, setOffer] = useState(false);
   const offerRef = useRef<HTMLDivElement>(null);
+  const half = useRef(false);
   const species = s.pet.species;
   const fits = !species || species === 'cachorro' || species === 'gato';
 
@@ -131,6 +132,10 @@ export function Aviso() {
             const v = e.currentTarget;
             // Barra "rápida": anda depressa no começo e desacelera depois.
             if (v.duration) setProgress(1 - Math.pow(1 - v.currentTime / v.duration, 2.4));
+            if (v.duration && v.currentTime >= v.duration / 2 && !half.current) {
+              half.current = true;
+              track('UpsellMetade', {}, { pixel: false });
+            }
             if (v.currentTime >= UPSELL.video.offerAt) reveal();
           }}
           onEnded={reveal}

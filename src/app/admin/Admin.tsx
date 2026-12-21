@@ -701,7 +701,7 @@ function Orders() {
       ) : (
         <ul className="divide-y divide-linha">
           {rows.map((o) => {
-            const link = `${window.location.origin}/confirmar/${o.access_token}`;
+            const link = `${window.location.origin}/confirmar/${o.access_token}?direto=1`;
             const pending = !o.pets.length || o.pets.some((p) => !p.submitted_at);
             return (
               <li key={o.id} className="py-3 text-sm">

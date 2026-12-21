@@ -163,6 +163,19 @@ export async function sendPageProductEmail(to: string, product: { id: string; la
   return send(to, title, layout(title, body));
 }
 
+/** Dia seguinte: quem não comprou o Plano recebe o aviso com a condição de última chance (R$ 9,90). */
+export async function sendUpsellUltimaEmail(to: string, token: string, doNome?: string, feminino = false): Promise<boolean> {
+  const quem = doNome && doNome !== 'do seu pet' ? doNome : 'do seu pet';
+  const link = `${siteUrl()}/plano-ultima-chance/${token}`;
+  const title = `⚠️ Atenção: um aviso sobre a alimentação ${quem}`;
+  const body = `<tr><td style="padding-top:12px;font-size:16px;line-height:1.55;text-align:center">Um erro muito comum no pote de comida pode estar tirando anos da vida ${quem}, e quase nenhum tutor percebe a tempo.</td></tr>
+  <tr><td style="padding-top:12px;font-size:16px;line-height:1.55;text-align:center">Montamos o <b>Plano Alimentar Longevidade</b> com os dados ${quem}: a porção exata por dia, o que nunca pode ir no pote, receitas caseiras com as quantidades certas e um plano de 30 dias para ${feminino ? 'ela' : 'ele'} viver mais e melhor.</td></tr>
+  <tr><td style="padding-top:12px;font-size:16px;line-height:1.55;text-align:center"><b>Só por este link</b>, de <s>R$ 97</s> por <b style="color:#2F9E5B">R$ 9,90</b>.</td></tr>
+  <tr><td align="center" style="padding-top:24px">${button(link, 'Ver o aviso e o plano', '#d8342c')}</td></tr>
+  <tr><td style="padding-top:20px;font-size:12px;color:#8a7566;text-align:center">Se o botão não abrir, copie este link:<br>${link}</td></tr>`;
+  return send(to, title, layout(title, body));
+}
+
 /** Kit gerado: envia os PDFs anexados e os links para as imagens. */
 export async function sendKitEmail(to: string, doNome: string, files: KitFile[], extraLinks: { label: string; url: string }[] = [], access?: string): Promise<boolean> {
   const quem = doNome && doNome !== 'do seu pet' ? doNome : 'do seu pet';

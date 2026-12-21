@@ -19,6 +19,18 @@ export const UPSELL = {
     /** Página de obrigado atual: confere o pagamento e leva para confirmar os dados. */
     fim: '/pet-liberado-5h2w',
   },
+  /**
+   * Recuperação (quem não viu o upsell na hora, ex.: pagou no Pix e só voltou pelo e-mail).
+   * O botão de 1 clique só funciona logo depois da compra; aqui vai para o checkout normal do produto.
+   * - completar: tela antes do formulário do link "completar o kit" (R$ 17), mostrada uma vez.
+   * - ultima: página do e-mail do dia seguinte (R$ 9,90).
+   */
+  recuperar: {
+    completar: { checkout: 'https://pay.kiwify.com.br/eaZDubR', price: 17, anchor: 97 },
+    ultima: { checkout: 'https://pay.kiwify.com.br/1lei8D5', price: 9.9, anchor: 97, path: '/plano-ultima-chance' },
+    /** Eventos que contam como "já viu o upsell" (metade do vídeo, oferta na tela, recusou, aceitou). */
+    vistos: ['UpsellMetade', 'UpsellOfertaVisivel', 'UpsellRecusou', 'UpsellAceitou', 'UpsellGateMostrado'],
+  },
   video: { src: '/video/vsl-plano-longevidade.mp4?v=17', poster: '/video/vsl-plano-longevidade.jpg', offerAt: 143 },
   plano: {
     name: 'Plano Alimentar Longevidade',
