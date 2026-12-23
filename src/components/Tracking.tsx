@@ -30,7 +30,6 @@ export function Tracking({ metaPixelId, utmifyUtms, utmifyPixelId }: Props) {
   }, [pathname]);
 
   const pixelId = metaPixelId.replace(/\D/g, '');
-  const utmifyId = utmifyPixelId.replace(/[^a-zA-Z0-9]/g, '');
 
   return (
     <>
@@ -53,11 +52,7 @@ export function Tracking({ metaPixelId, utmifyUtms, utmifyPixelId }: Props) {
           data-utmify-prevent-subids=""
         />
       )}
-      {utmifyId && (
-        <Script id="utmify-pixel" strategy="afterInteractive">
-          {`window.pixelId="${utmifyId}";var a=document.createElement("script");a.setAttribute("async","");a.setAttribute("defer","");a.setAttribute("src","https://cdn.utmify.com.br/scripts/pixel/pixel.js");document.head.appendChild(a);`}
-        </Script>
-      )}
+      {/* O pixel da Utmify fica no <head> (app/layout.tsx). */}
     </>
   );
 }
